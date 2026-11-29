@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { z } from 'zod';
 import { API_URL, sessionHeaders } from '../API';
 import { ENRICHMENT_POLL_MS } from '../constants/search';
 
@@ -12,6 +13,26 @@ export interface EnrichmentJob {
   started_at?: string;
   completed_at?: string | null;
 }
+
+const enrichmentJobSchema = z.object({
+  id: z.number(),
+  total_comics: z.number(),
+  processed_comics: z.number(),
+  percentage: z.number(),
+  status: z.enum(['pending', 'running', 'completed', 'failed', 'cancelled']),
+  started_at: z.string().optional(),
+  completed_at: z.string().nullish(),
+});
+
+/** enrich-progress replies with the job */
+const progressReplySchema = z.object({ job: enrichmentJobSchema.optional() });
+
+/** enrich-all replies with whether a catch-up started (or was already going) */
+const startReplySchema = z.object({
+  status: z.string().optional(),
+  job_id: z.number().optional(),
+  total_comics: z.number().optional(),
+});
 
 
 /**
@@ -38,7 +59,8 @@ export const useEnrichment = (userId: string | undefined) => {
         });
         if (!active) return;
 
-        const job: EnrichmentJob | undefined = response.data?.job;
+        const reply = progressReplySchema.safeParse(response.data);
+        const job = reply.success ? reply.data.job : undefined;
         if (job) setEnrichmentJob(job);
         if (!job || job.status === 'running') {
           timer = setTimeout(() => poll(jobId), ENRICHMENT_POLL_MS);
@@ -56,7 +78,9 @@ export const useEnrichment = (userId: string | undefined) => {
         });
         if (!active) return;
 
-        const { status, job_id: jobId, total_comics: total } = response.data ?? {};
+        const reply = startReplySchema.safeParse(response.data);
+        if (!reply.success) return;
+        const { status, job_id: jobId, total_comics: total = 0 } = reply.data;
         // 'Success' starts a new catch-up; 'Running' joins one already going
         if ((status === 'Success' || status === 'Running') && jobId) {
           setEnrichmentJob({ id: jobId, total_comics: total, processed_comics: 0, percentage: 0, status: 'running' });

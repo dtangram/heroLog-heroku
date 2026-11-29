@@ -2,11 +2,12 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ComicBookListIssues from './ComicBookListIssues';
-import type { ConnectorProps } from './container';
+import { aComicBook, loaded } from '../../../test-fixtures';
 
 jest.mock('../../dialog', () => ({ showConfirm: jest.fn() }));
 
-const issue = (id: string, comicIssue: number) => ({ data: { id, title: 'Batman', comicIssue, comicBookCover: '' } });
+const issue = (id: string, comicIssue: number) =>
+  loaded.comicBook(aComicBook({ id, title: 'Batman', comicIssue: String(comicIssue), titleID: 't1' }));
 
 const show = () =>
   render(
@@ -16,13 +17,17 @@ const show = () =>
           path="/dashboard/:userId/:pubId/:publisherName/:coboTitleId/:cbTitle/comicbooklistissues"
           element={
             <ComicBookListIssues
-              {...({
-                fetchComicBooks: jest.fn(),
-                deleteComicBook: jest.fn(),
-                comicbooklistissues: {
-                  t1: { allIds: ['a', 'b', 'c'], byId: { a: issue('a', 497), b: issue('b', 423), c: issue('c', 491) }, isLoading: false },
+              fetchComicBooks={jest.fn()}
+              deleteComicBook={jest.fn()}
+              comicbooklistissues={{
+                t1: {
+                  allIds: ['a', 'b', 'c'],
+                  byId: { a: issue('a', 497), b: issue('b', 423), c: issue('c', 491) },
+                  isLoading: false,
+                  loadedAt: 1,
+                  error: null,
                 },
-              } as unknown as ConnectorProps)}
+              }}
             />
           }
         />

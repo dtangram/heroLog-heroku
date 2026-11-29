@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import API from '../../../API';
 import PasswordReset from './PasswordReset';
+import { emptyState } from '../../../test-fixtures';
 
 jest.mock('../../../API', () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn() } }));
 
@@ -9,7 +10,18 @@ const show = () =>
   render(
     <MemoryRouter initialEntries={['/forms/passwordreset/abc']}>
       <Routes>
-        <Route path="/forms/passwordreset/:token" element={<PasswordReset {...({} as any)} />} />
+        <Route
+          path="/forms/passwordreset/:token"
+          element={
+            <PasswordReset
+              passwordreset={emptyState().passwordresets}
+              user={emptyState().userProfile}
+              passwordResetUser={jest.fn()}
+              updatePasswordResetUser={jest.fn()}
+              fetchUserProfile={jest.fn()}
+            />
+          }
+        />
       </Routes>
     </MemoryRouter>
   );

@@ -5,37 +5,24 @@ import {
   fetchMessaging,
 } from '../../../store/messagings/actions';
 
-interface Messaging {
-  id?: string;
-  name?: string;
-  email?: string;
-  message?: string;
-}
+import type { RootState } from '../../../store';
+import type { Message } from '../../../store/entities';
 
-interface MessagingState {
-  data?: Messaging;
-}
-
-interface RootState {
-  messagings?: {
-    byId?: {
-      [key: string]: MessagingState;
-    };
-    currentId?: string;
-  };
-}
-
+/**
+ * Every loaded message, keyed by its id, across everyone's messages. The form
+ * picks the one whose id is in the URL, if any. (Previously this read
+ * state.messagings.byId, but messages are filed by user id first.)
+ */
 const mapStateToProps = (state: RootState) => {
-  const messagings = state.messagings || {};
-  const { byId, currentId } = messagings;
-  
-  // Try to get the current/last loaded messaging
-  const messagingId = currentId || (byId ? Object.keys(byId)[0] : undefined);
-  const messaging = messagingId && byId?.[messagingId]?.data 
-    ? byId[messagingId].data 
-    : {};
-  
-  return { messaging, messagings };
+  const messagesById: Record<string, Message> = {};
+
+  Object.values(state.messagings).forEach(userMessages => {
+    Object.entries(userMessages.byId).forEach(([messageId, messageState]) => {
+      messagesById[messageId] = messageState.data;
+    });
+  });
+
+  return { messagesById };
 };
 
 const mapDispatchToProps = {

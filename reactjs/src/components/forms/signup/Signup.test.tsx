@@ -2,12 +2,20 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Signup from './Signup';
 import { TERMS_URL } from '../../../constants/links';
+import { aUser } from '../../../test-fixtures';
 
 const show = () => {
   const createUser = jest.fn();
   render(
     <MemoryRouter initialEntries={['/signup']}>
-      <Signup {...({ signup: undefined, signupId: undefined, apiErrors: [], isLoading: false, fetchUser: jest.fn(), createUser } as any)} />
+      <Signup
+        signup={aUser({ id: '', username: '', firstname: '', lastname: '', email: '', type: '' })}
+        signupId={undefined}
+        apiErrors={{}}
+        isLoading={false}
+        fetchUser={jest.fn()}
+        createUser={createUser}
+      />
     </MemoryRouter>
   );
   return { createUser };

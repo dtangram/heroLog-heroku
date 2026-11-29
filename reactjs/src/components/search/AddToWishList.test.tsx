@@ -2,10 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
-import { applyMiddleware, combineReducers, legacy_createStore as createStore } from 'redux';
-import { thunk } from 'redux-thunk';
-import callAPI from '../../store/helpers/callAPIMiddleware';
-import wishlists from '../../store/wishlist/reducer';
+import { makeStore, RootState } from '../../store';
+import { aWishlistComic, loaded } from '../../test-fixtures';
 import API from '../../API';
 import { notify } from '../dialog';
 import AddToWishList, { parseIssueTitle } from './AddToWishList';
@@ -25,12 +23,8 @@ const result = (overrides: Partial<ClaudeResult> = {}): ClaudeResult => ({
   ...overrides,
 });
 
-const setup = (props: { result?: ClaudeResult; preloaded?: object } = {}) => {
-  const store = createStore(
-    combineReducers({ wishlists }),
-    (props.preloaded ?? {}) as any,
-    applyMiddleware(thunk, callAPI as any)
-  );
+const setup = (props: { result?: ClaudeResult; preloaded?: Partial<RootState> } = {}) => {
+  const store = makeStore(props.preloaded);
   render(
     <Provider store={store}>
       <MemoryRouter>
@@ -94,7 +88,7 @@ describe('AddToWishList', () => {
       preloaded: {
         wishlists: {
           [USER]: {
-            byId: { w1: { data: { id: 'w1', comicBookTitle: 'Spirit', comicIssue: 1 } } },
+            byId: { w1: loaded.wishlistComic(aWishlistComic({ id: 'w1', comicBookTitle: 'Spirit', comicIssue: 1 })) },
             allIds: ['w1'],
             loadedAt: Date.now(),
             isLoading: false,

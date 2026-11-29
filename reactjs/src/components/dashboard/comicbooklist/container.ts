@@ -1,17 +1,10 @@
 import { connect, ConnectedProps } from 'react-redux';
-import type { ComicBookTitle } from './ComicBookList';
 import { 
   fetchComicBookTitles, 
   deleteComicBookTitle 
 } from '../../../store/comicbooklist/actions';
 
-interface RootState {
-  comicbooklists: Record<string, {
-    allIds: string[];
-    byId: Record<string, { data: ComicBookTitle }>;
-    isLoading: boolean;
-  }>;
-}
+import type { RootState } from '../../../store';
 
 function mapStateToProps(state: RootState) {
   const { comicbooklists = {} } = state;

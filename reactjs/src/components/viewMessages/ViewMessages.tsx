@@ -11,9 +11,6 @@ import logo from '../../img/logo.png';
 import type { ConnectorProps } from './container';
 import { showAlert, showConfirm } from '../dialog';
 
-interface RouteParams extends Record<string, string | undefined> {
-  userId: string;
-}
 
 const ViewMessages = ({
   fetchMessagings,
@@ -22,7 +19,7 @@ const ViewMessages = ({
   signups = [],
   deleteMessaging,
 }: ConnectorProps) => {
-  const { userId = '' } = useParams<RouteParams>();
+  const { userId = '' } = useParams();
 
   // Fetch messages and user data on mount
   useEffect(() => {
@@ -35,10 +32,10 @@ const ViewMessages = ({
   }, [userId, fetchMessagings, fetchUser]);
 
   // Handle message deletion
-  const handleDelete = useCallback(async (id: string, subject: string): Promise<void> => {
+  const handleDelete = useCallback(async (id: string, subject: string | null): Promise<void> => {
     if (!id) return;
 
-    const confirmed = await showConfirm(`"${subject}" will be deleted. This can't be undone.`, {
+    const confirmed = await showConfirm(`${subject ? `"${subject}"` : 'This message'} will be deleted. This can't be undone.`, {
       title: 'Delete this message?',
       confirmLabel: 'Delete',
       tone: 'danger',
@@ -198,7 +195,7 @@ const ViewMessages = ({
                         {signups.map(user => (
                           <p className={styles.link} key={user.id}>
                             <Link
-                              url={`/forms/reply/${id}/${userSent}/${encodeURIComponent(subject)}/${encodeURIComponent(message)}/${user.id}/${user.username}/${user.email}`}
+                              url={`/forms/reply/${id}/${userSent}/${encodeURIComponent(subject ?? '')}/${encodeURIComponent(message ?? '')}/${user.id}/${user.username}/${user.email}`}
                               title="Reply"
                             />
                           </p>
@@ -210,7 +207,7 @@ const ViewMessages = ({
                       className={styles.deleteStyle} 
                       type="button" 
                       onClick={() => handleDelete(id, subject)}
-                      aria-label={`Delete message: ${subject}`}
+                      aria-label={`Delete message: ${subject ?? ''}`}
                     >
                       <figure><DeleteIcon /></figure>
                       <p>Delete</p>

@@ -11,13 +11,7 @@ import { showAlert, showConfirm } from '../dialog';
 import { AccountCircle } from '@mui/icons-material';
 import { countLabel } from '../../utils/collection';
 import { clearSession } from '../../utils/session';
-import type { APICallResult } from '../../store/helpers/callAPIMiddleware';
 
-interface RouteParams extends Record<string, string | undefined> {
-  id?: string;
-  /** App.tsx's route is /profile/:userId */
-  userId?: string;
-}
 
 /** "—" while a total is still loading, so a 0 never flashes before the real number */
 const shown = (count: number | null) => (count === null ? '—' : count.toLocaleString('en-US'));
@@ -32,7 +26,7 @@ const Profile = ({
   fetchSales,
   fetchWishlists,
 }: ConnectorProps) => {
-  const { id, userId: routeUserId } = useParams<RouteParams>();
+  const { id, userId: routeUserId } = useParams();
   const signedInId = localStorage.getItem('id') || '';
   const profileId = routeUserId ?? id;
   const isOwnProfile = Boolean(profileId) && profileId === signedInId;
@@ -65,7 +59,7 @@ const Profile = ({
 
     if (!confirmed) return;
 
-    const outcome = (await (deleteUser?.(userId) as unknown as Promise<APICallResult | undefined>)) ?? { ok: false, error: '' };
+    const outcome = (await deleteUser?.(userId)) ?? { ok: false, error: '' };
 
     if (!outcome.ok) {
       console.error('Failed to delete account:', outcome.error);

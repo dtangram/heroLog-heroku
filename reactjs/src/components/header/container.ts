@@ -2,24 +2,7 @@ import { connect, ConnectedProps } from 'react-redux';
 import { loginUser } from '../../store/signin/actions';
 import { logout, fetchUserProfile } from '../../store/user/actions';
 
-interface UserData {
-  id: string;
-  profilePic: string;
-  firstname: string;
-}
-
-interface User {
-  data?: UserData;
-}
-
-interface SignIns {
-  id?: string;
-}
-
-interface RootState {
-  userProfile: User;
-  signins: SignIns;
-}
+import type { RootState } from '../../store';
 
 function mapStateToProps(state: RootState) {
   const { userProfile, signins } = state;

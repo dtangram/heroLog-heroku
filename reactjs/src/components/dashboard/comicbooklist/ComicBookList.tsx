@@ -6,44 +6,20 @@ import '../../../link/styles.module.css';
 import Empty from '../../empty';
 import Breadcrumbs from '../../breadcrumbs';
 import ComicCard, { ComicCardGrid } from '../../comicCard';
-import { countLabel, issueRange, splitEmpty } from '../../../utils/collection';
+import { countLabel, issueRange, splitEmptyTitles } from '../../../utils/collection';
 import CompactList from '../../compactList';
 import { showAlert, showConfirm } from '../../dialog';
 import type { ConnectorProps } from './container';
+import type { ComicBookTitle } from '../../../store/entities';
 import { getAnonymousUserId } from '../../../utils/anonymousUser';
 import styles from './styles.module.css';
-
-export interface ComicBookTitle {
-  id: string;
-  cbTitle: string;
-  /** From the API: how many issues, the newest cover and the issue range */
-  issueCount?: number;
-  coverUrl?: string | null;
-  firstIssue?: number | null;
-  lastIssue?: number | null;
-}
-
-export interface ComicBookData {
-  allIds: string[];
-  byId: Record<string, { data: ComicBookTitle }>;
-  isLoading: boolean;
-}
-
-export interface ComicBookLists {
-  [publisherId: string]: ComicBookData;
-}
-
-interface RouteParams extends Record<string, string | undefined> {
-  pubId: string;
-  publisherName: string;
-}
 
 const ComicBookList = ({
   fetchComicBookTitles,
   comicbooklists = {},
   deleteComicBookTitle,
 }: ConnectorProps) => {
-  const { pubId = '', publisherName = '' } = useParams<RouteParams>();
+  const { pubId = '', publisherName = '' } = useParams();
   const userId = localStorage.getItem('id') || getAnonymousUserId();
 
   // Fetch comic book titles on mount
@@ -68,10 +44,7 @@ const ComicBookList = ({
     if (!confirmed) return;
 
     try {
-      const result = deleteComicBookTitle(id);
-      if (result && typeof result === 'object' && 'then' in result) {
-        await result;
-      }
+      await deleteComicBookTitle(id);
       // Refetch data after deletion
       if (pubId) {
         fetchComicBookTitles(pubId);
@@ -91,9 +64,10 @@ const ComicBookList = ({
   const { allIds = [], byId = {}, isLoading = false } = currentComicBookData;
 
   // Transform ids into array of comic book objects
-  const comicBookTitles = allIds
-    .map(id => byId[id]?.data)
-    .filter(Boolean) as ComicBookTitle[];
+  const comicBookTitles = allIds.flatMap((id): ComicBookTitle[] => {
+    const title = byId[id]?.data;
+    return title ? [title] : [];
+  });
 
   // Totals for the summary under the heading
   const totalIssues = comicBookTitles.reduce((sum, title) => sum + (title.issueCount || 0), 0);
@@ -165,7 +139,7 @@ const ComicBookList = ({
   }
 
   // Titles without issues get a short row below the cards (same as empty publishers on the Dashboard)
-  const { cards: cardTitles, empty: emptyTitles } = splitEmpty(comicBookTitles, title => (title.issueCount || 0) > 0);
+  const { cards: cardTitles, empty: emptyTitles } = splitEmptyTitles(comicBookTitles);
 
   // Main render: one card per title (the API sends them A to Z)
   return (

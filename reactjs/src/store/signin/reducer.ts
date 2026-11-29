@@ -1,46 +1,24 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_LOGIN_PENDING,
   REQ_LOGIN_SUCCESS,
   REQ_LOGIN_ERROR,
 } from '../actionTypes';
 
-interface LoginResponse {
-  id: string;
-  token: string;
-  username: string;
-  email: string;
-  data?: Record<string, string>;
+import { Login, parseLogin } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
+
+interface UserState extends RequestStatus {
+  data: Login;
 }
 
-interface UserState {
-  data: LoginResponse;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
-
-export interface SignInsState {
+export interface SignInsState extends RequestStatus {
   id: string | null;
   byId: Record<string, UserState>;
   allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    signin?: {
-      username: string;
-      password: string;
-    };
-    id?: string;
-  };
-  data?: LoginResponse;
-  err?: string;
-}
+type Handler = (state: SignInsState, action: StoreAction) => SignInsState;
 
 const initialState: SignInsState = {
   id: null,
@@ -51,7 +29,7 @@ const initialState: SignInsState = {
   error: null,
 };
 
-const createUserState = (data: LoginResponse): UserState => ({
+const createUserState = (data: Login): UserState => ({
   data,
   isLoading: false,
   loadedAt: Date.now(),
@@ -59,36 +37,34 @@ const createUserState = (data: LoginResponse): UserState => ({
 });
 
 // Login/Fetch user - PENDING
-const signInPending = (state: object, action: object): object => {
-  const typedState = state as SignInsState;
+const signInPending = (state: SignInsState): SignInsState => {
   
   return {
-    ...typedState,
+    ...state,
     isLoading: true,
     error: null,
   };
 };
 
 // Login/Fetch user - SUCCESS
-const signInSuccess = (state: object, action: object): object => {
-  const typedState = state as SignInsState;
-  const typedAction = action as Action;
+const signInSuccess = (state: SignInsState, action: StoreAction): SignInsState => {
   
-  if (!typedAction.data) return typedState;
+  const login = parseLogin(action.data);
+  if (!login) return state;
   
-  const { id } = typedAction.data;
+  const { id } = login;
   const now = Date.now();
   
-  const newAllIds = typedState.allIds.includes(id)
-    ? typedState.allIds
-    : [...typedState.allIds, id];
+  const newAllIds = state.allIds.includes(id)
+    ? state.allIds
+    : [...state.allIds, id];
 
   return {
-    ...typedState,
+    ...state,
     id,
     byId: {
-      ...typedState.byId,
-      [id]: createUserState(typedAction.data),
+      ...state.byId,
+      [id]: createUserState(login),
     },
     allIds: newAllIds,
     loadedAt: now,
@@ -98,21 +74,31 @@ const signInSuccess = (state: object, action: object): object => {
 };
 
 // Login/Fetch user - ERROR
-const signInError = (state: object, action: object): object => {
-  const typedState = state as SignInsState;
-  const typedAction = action as Action;
+const signInError = (state: SignInsState, action: StoreAction): SignInsState => {
   
   return {
-    ...typedState,
+    ...state,
     isLoading: false,
-    error: typedAction.err || 'Login failed',
+    error: errorText(action.err, 'Login failed'),
   };
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_LOGIN_PENDING]: signInPending,
   [REQ_LOGIN_SUCCESS]: signInSuccess,
   [REQ_LOGIN_ERROR]: signInError,
-});
+};
 
-export default reducer as (state: SignInsState | undefined, action: Action) => SignInsState;
+/** The signed-in account's login (token and id) */
+const reducer = (state: SignInsState = initialState, action: StoreAction): SignInsState => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

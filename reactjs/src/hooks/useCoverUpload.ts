@@ -1,12 +1,8 @@
 import { ChangeEvent, useCallback, useState } from 'react';
-import API from '../API';
 import { showAlert } from '../components/dialog';
 import { MAX_IMAGE_SIZE, VALID_IMAGE_EXTENSIONS } from '../constants/uploads';
+import { signUpload } from '../utils/uploads';
 
-/**
- * Uploads a cover image to S3: checks the type and size, gets a signed URL
- * from the API, uploads the file, then passes the image's URL to onUploaded.
- */
 export const useCoverUpload = (onUploaded: (url: string) => void) => {
   const [isUploading, setIsUploading] = useState(false);
 
@@ -29,8 +25,7 @@ export const useCoverUpload = (onUploaded: (url: string) => void) => {
 
       setIsUploading(true);
       try {
-        const response = await API.post('/s3/sign', { fileName: file.name, fileType: file.type });
-        const { signedRequest, url } = response.data;
+        const { signedRequest, url } = await signUpload(file);
 
         const upload = await fetch(signedRequest, {
           method: 'PUT',

@@ -18,44 +18,24 @@ import {
   DELETE_MESSAGE_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import { apiCall, APIThunk } from '../helpers/apiCall';
+import type { RootState } from '../index';
 
+export type { Message } from '../entities';
 
-interface Message {
-  id: string;
+/** A message as the forms have it: every field is text */
+export interface MessageForm {
   name: string;
   email: string;
+  subject: string;
   message: string;
   messageUsersId: string;
-  subject: string;
   userSent: string;
+  /** Whose list the message goes in */
   userId: string;
 }
 
-interface MessageState {
-  data: Message;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
 
-interface MessagingsState {
-  byId: Record<string, MessageState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface RootState {
-  messagings: Record<string, MessagingsState>;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: Message | Message[] }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | Message | Partial<Message>>;
-}
 
 const getUserId = (): string => {
   const userId = localStorage.getItem('id');
@@ -92,48 +72,48 @@ const isValidEmail = (email: string): boolean => {
   return emailRegex.test(email);
 };
 
-export const fetchMessagings = (): APIAction => {
+export const fetchMessagings = (): APIThunk => {
   const userId = getUserId();
   
-  return {
+  return apiCall({
     types: [
       REQ_MESSAGINGS_PENDING,
       REQ_MESSAGINGS_SUCCESS,
       REQ_MESSAGINGS_ERROR,
     ],
     callAPI: () => API.get(`/messaging/signups/${userId}`),
-    shouldCallAPI: (state: RootState) => shouldFetchMessagings(state, userId),
+    shouldCallAPI: state => shouldFetchMessagings(state, userId),
     payload: { userId },
-  };
+  });
 };
 
-export const fetchMessagingsSent = (): APIAction => {
+export const fetchMessagingsSent = (): APIThunk => {
   const userId = getUserId();
   
-  return {
+  return apiCall({
     types: [
       REQ_MESSAGINGS_PENDING,
       REQ_MESSAGINGS_SUCCESS,
       REQ_MESSAGINGS_ERROR,
     ],
     callAPI: () => API.get(`/messaging/signupsMessSent/${userId}`),
-    shouldCallAPI: (state: RootState) => shouldFetchMessagings(state, userId),
+    shouldCallAPI: state => shouldFetchMessagings(state, userId),
     payload: { userId },
-  };
+  });
 };
 
-export const fetchMessaging = (id: string): APIAction => ({
+export const fetchMessaging = (id: string): APIThunk => apiCall({
   types: [
     REQ_MESSAGING_PENDING,
     REQ_MESSAGING_SUCCESS,
     REQ_MESSAGING_ERROR,
   ],
   callAPI: () => API.get(`/messaging/${id}`),
-  shouldCallAPI: (state: RootState) => shouldFetchMessage(state, id),
+  shouldCallAPI: state => shouldFetchMessage(state, id),
   payload: { id },
 });
 
-export const createMessaging = (messaging: Omit<Message, 'id'>): APIAction => {
+export const createMessaging = (messaging: MessageForm): APIThunk => {
   const { email, name, message, subject } = messaging;
   
   // Validate required fields
@@ -155,7 +135,7 @@ export const createMessaging = (messaging: Omit<Message, 'id'>): APIAction => {
 
   const id = uuidv4();
   
-  return {
+  return apiCall({
     types: [
       ADD_MESSAGING_PENDING,
       ADD_MESSAGING_SUCCESS,
@@ -164,12 +144,20 @@ export const createMessaging = (messaging: Omit<Message, 'id'>): APIAction => {
     callAPI: () => API.post('/messaging/', { id, ...messaging }),
     payload: { 
       id,
-      messaging: { id, ...messaging } as Message,
+      userId: messaging.userId,
+      messaging: {
+        id,
+        name: messaging.name,
+        email: messaging.email,
+        subject: messaging.subject,
+        message: messaging.message,
+        messageUsersId: messaging.messageUsersId,
+      },
     },
-  };
+  });
 };
 
-export const updateMessaging = (messaging: Message): APIAction => {
+export const updateMessaging = (messaging: Partial<MessageForm> & { id: string }): APIThunk => {
   const {
     id,
     name,
@@ -185,7 +173,7 @@ export const updateMessaging = (messaging: Message): APIAction => {
     throw new Error('Valid email is required');
   }
 
-  return {
+  return apiCall({
     types: [
       UPDATE_MESSAGING_PENDING,
       UPDATE_MESSAGING_SUCCESS,
@@ -200,10 +188,10 @@ export const updateMessaging = (messaging: Message): APIAction => {
       userSent,
     }),
     payload: { id },
-  };
+  });
 };
 
-export const deleteMessaging = (id: string): APIAction => ({
+export const deleteMessaging = (id: string): APIThunk => apiCall({
   types: [
     DELETE_MESSAGE_PENDING,
     DELETE_MESSAGE_SUCCESS,

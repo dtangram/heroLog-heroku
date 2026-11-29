@@ -35,6 +35,7 @@
     "**/*.spec.ts",
     "**/*.spec.tsx",
     "src/test-utils.tsx",
+    "src/test-fixtures.ts",
     "src/setupTests.ts"
   ]
 }

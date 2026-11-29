@@ -3,21 +3,27 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CreatePublisher from './CreatePublisher';
 import { mapStateToProps } from './container';
+import type { APICallResult } from '../../../store/helpers/apiCall';
+import { aPublisher, emptyState, loaded } from '../../../test-fixtures';
 
 jest.mock('../../../utils/anonymousUser', () => ({ getAnonymousUserId: () => 'anonymous-id' }));
 
 // The store after the dashboard loaded the user's publishers
 const state = {
+  ...emptyState(),
   publishers: {
     byId: {
-      'pub-dc': { data: { id: 'pub-dc', publisherName: 'DC Comics' } },
-      'pub-marvel': { data: { id: 'pub-marvel', publisherName: 'Marvel' } },
+      'pub-dc': loaded.publisher(aPublisher({ id: 'pub-dc', publisherName: 'DC Comics' })),
+      'pub-marvel': loaded.publisher(aPublisher({ id: 'pub-marvel', publisherName: 'Marvel' })),
     },
-    currentId: 'pub-dc',
+    allIds: ['pub-dc', 'pub-marvel'],
+    isLoading: false,
+    loadedAt: 1,
+    error: null,
   },
 };
 
-const setupForm = (path: string, saveResult: unknown = { ok: true, data: {} }) => {
+const setupForm = (path: string, saveResult: APICallResult = { ok: true, data: {} }) => {
   const actions = {
     createPublisher: jest.fn().mockResolvedValue(saveResult),
     updatePublisher: jest.fn().mockResolvedValue(saveResult),
@@ -28,11 +34,11 @@ const setupForm = (path: string, saveResult: unknown = { ok: true, data: {} }) =
       <Routes>
         <Route
           path="/forms/createpublisher/new/:userId"
-          element={<CreatePublisher {...(mapStateToProps(state as any) as any)} {...(actions as any)} />}
+          element={<CreatePublisher {...mapStateToProps(state)} {...actions} />}
         />
         <Route
           path="/forms/:userId/createpublisher/edit/:id"
-          element={<CreatePublisher {...(mapStateToProps(state as any) as any)} {...(actions as any)} />}
+          element={<CreatePublisher {...mapStateToProps(state)} {...actions} />}
         />
         <Route path="/dashboard/:userId" element={<p>Dashboard page</p>} />
       </Routes>
@@ -67,7 +73,7 @@ describe('Add a Publisher', () => {
     fireEvent.click(screen.getByRole('button', { name: 'SUBMIT' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Image Comics was added. Next, add a title to it');
-    expect(actions.createPublisher).toHaveBeenCalledWith({ publisherName: 'Image Comics', collectpubUsersId: 'user-1' });
+    expect(actions.createPublisher).toHaveBeenCalledWith({ publisherName: 'Image Comics' });
     expect(nameField()).toHaveValue('');
 
     act(() => {

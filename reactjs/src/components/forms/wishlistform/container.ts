@@ -1,18 +1,13 @@
 import { connect } from 'react-redux';
-import { RootState } from '../../../store';
+import type { RootState } from '../../../store';
 import { 
   fetchWishlist, 
   addToWishlist, 
-  updateWishlist, 
-  WishlistComic 
+  updateWishlist,
 } from '../../../store/wishlist/actions';
+import type { WishlistComic } from '../../../store/entities';
 import WishListForm from './WishListForm';
 
-/**
- * Every loaded wishlist comic, keyed by its id. The form picks the one whose
- * :id is in the URL; on the "Add New" page there's no id, so it starts empty.
- * (Previously this always returned an empty wishlist, so Edit never filled in the form.)
- */
 export const mapStateToProps = (state: RootState) => {
   const wishlistsById: Record<string, WishlistComic> = {};
 

@@ -18,61 +18,19 @@ import {
   DELETE_PUBLISHER_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import type { Publisher } from '../entities';
+import { apiCall, APIThunk } from '../helpers/apiCall';
+import type { RootState } from '../index';
 
 
-export interface Publisher {
-  id: string;
-  publisherName: string;
-  collectpubUsersId?: string;
-  /** Sent by the publisher list endpoint: counts and the newest cover */
-  titleCount?: number;
-  issueCount?: number;
-  coverUrl?: string | null;
-}
-
-interface PublisherState {
-  data: Publisher;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
-
-interface PublishersState {
-  byId: Record<string, PublisherState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface RootState {
-  publishers: Record<string, PublishersState>;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: Publisher | Publisher[] }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | Publisher | Partial<Publisher>>;
-}
+export type { Publisher } from '../entities';
 
 const isCached = (loadedAt: number): boolean => {
   return loadedAt > 0 && Date.now() - loadedAt < STORE_CACHE_MS;
 };
 
-const shouldFetchUserPublishers = (state: RootState, userId: string): boolean => {
-  const userPublishers = state.publishers[userId];
-  
-  if (!userPublishers) return true;
-  if (userPublishers.isLoading) return false;
-  if (!userPublishers.loadedAt) return true;
-  
-  return !isCached(userPublishers.loadedAt);
-};
-
 const shouldFetchPublisher = (state: RootState, id: string): boolean => {
-  const allUsers = Object.values(state.publishers);
-  const publisherState = allUsers.find(user => user.byId[id])?.byId[id];
+  const publisherState = state.publishers.byId[id];
   
   if (!publisherState) return true;
   if (publisherState.isLoading) return false;
@@ -81,16 +39,16 @@ const shouldFetchPublisher = (state: RootState, id: string): boolean => {
   return !isCached(publisherState.loadedAt);
 };
 
-const validatePublisher = (publisher: Partial<Publisher>): void => {
+const validatePublisher = (publisher: Pick<Publisher, 'publisherName'>): void => {
   if (!publisher.publisherName?.trim()) {
     throw new Error('Publisher name is required');
   }
 };
 
-export const fetchPublishers = (idUser?: string): APIAction => {
+export const fetchPublishers = (idUser?: string): APIThunk => {
   const userId = idUser || getCurrentUserId();
   
-  return {
+  return apiCall({
     types: [
       REQ_PUBLISHERS_PENDING,
       REQ_PUBLISHERS_SUCCESS,
@@ -98,10 +56,10 @@ export const fetchPublishers = (idUser?: string): APIAction => {
     ],
     callAPI: () => API.get(`/collectpub?userId=${userId}`),
     payload: { userId },
-  };
+  });
 };
 
-export const fetchPublisher = (id: string): APIAction => ({
+export const fetchPublisher = (id: string): APIThunk => apiCall({
   types: [
     REQ_PUBLISHER_PENDING,
     REQ_PUBLISHER_SUCCESS,
@@ -112,12 +70,12 @@ export const fetchPublisher = (id: string): APIAction => ({
   payload: { id },
 });
 
-export const createPublisher = (publisher: Omit<Publisher, 'id'>): APIAction => {
+export const createPublisher = (publisher: Pick<Publisher, 'publisherName'>): APIThunk => {
   validatePublisher(publisher);
 
   const userId = getCurrentUserId();
   
-  return {
+  return apiCall({
     types: [
       ADD_PUBLISHER_PENDING,
       ADD_PUBLISHER_SUCCESS,
@@ -130,17 +88,17 @@ export const createPublisher = (publisher: Omit<Publisher, 'id'>): APIAction => 
     payload: { 
       publisher: { 
         publisherName: publisher.publisherName 
-      } as Partial<Publisher>,
+      },
     },
-  };
+  });
 };
 
-export const updatePublisher = (publisher: Publisher): APIAction => {
+export const updatePublisher = (publisher: Pick<Publisher, 'id' | 'publisherName'>): APIThunk => {
   validatePublisher(publisher);
   
   const { id, publisherName } = publisher;
 
-  return {
+  return apiCall({
     types: [
       UPDATE_PUBLISHER_PENDING,
       UPDATE_PUBLISHER_SUCCESS,
@@ -150,10 +108,10 @@ export const updatePublisher = (publisher: Publisher): APIAction => {
       publisherName: publisherName?.trim(),
     }),
     payload: { id },
-  };
+  });
 };
 
-export const deletePublisher = (id: string): APIAction => ({
+export const deletePublisher = (id: string): APIThunk => apiCall({
   types: [
     DELETE_PUBLISHER_PENDING,
     DELETE_PUBLISHER_SUCCESS,

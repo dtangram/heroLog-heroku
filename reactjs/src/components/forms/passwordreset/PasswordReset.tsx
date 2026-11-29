@@ -1,6 +1,8 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import API from '../../../API';
+import { parseResetReply } from '../../../store/entities';
+import { apiErrorText } from '../../../store/helpers/apiCall';
 import FormErrors from '../../../formErrors';
 import styles from './styles.module.css';
 import { ContainerProps } from './container';
@@ -11,14 +13,6 @@ interface FormErrorsState {
   password: string;
   confirmed?: string;
   general?: string;
-}
-
-// ✅ Fix interface to match actual API response
-interface TokenValidationResponse {
-  success: boolean;
-  message: string;
-  username: string;
-  email: string;
 }
 
 
@@ -49,23 +43,22 @@ const PasswordReset: React.FC<ContainerProps> = () => {
     try {
       console.log('🔍 Calling API:', `/passwordreset/${token}`);
       
-      const response = await API.get<TokenValidationResponse>(`/passwordreset/${token}`);
+      const reply = parseResetReply(await API.get(`/passwordreset/${token}`));
       
-      console.log('🔍 Response data:', response.data);
-      
-      // ✅ The API wrapper already unwraps, so response.data is the actual data object
-      if (response.data && response.data.username) {
-        console.log('✅ Setting username:', response.data.username);
-        setUsername(response.data.username);
+      // The account comes back under the reply's data
+      if (reply?.username) {
+        console.log('✅ Setting username:', reply.username);
+        setUsername(reply.username);
         setLinkStatus('valid');
       } else {
         console.log('❌ No username in response');
         setFormErrors({ password: '', general: 'Invalid or expired reset link' });
         setLinkStatus('invalid');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('❌ Token validation error:', error);
-      const errorMessage = error.response?.data?.error || 'Invalid or expired reset link';
+      const fallback = 'Invalid or expired reset link';
+      const errorMessage = error instanceof Error ? apiErrorText(error, fallback) : fallback;
       setFormErrors({ password: '', general: errorMessage });
       setLinkStatus('invalid');
     }
@@ -128,9 +121,10 @@ const PasswordReset: React.FC<ContainerProps> = () => {
       
       // Success - redirect to signin
       navigate('/signin');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Password reset error:', error);
-      const errorMessage = error.response?.data?.error || 'Failed to reset password. Please try again.';
+      const fallback = 'Failed to reset password. Please try again.';
+      const errorMessage = error instanceof Error ? apiErrorText(error, fallback) : fallback;
       setFormErrors({ password: '', general: errorMessage });
     } finally {
       setIsLoading(false);

@@ -1,4 +1,3 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_MESSAGINGS_PENDING,
   REQ_MESSAGINGS_SUCCESS,
@@ -17,46 +16,25 @@ import {
   DELETE_MESSAGE_ERROR,
 } from '../actionTypes';
 
-interface Message {
-  id: string;
-  name: string;
-  email: string;
-  message: string;
-  messageUsersId: string;
-  subject: string;
-  userSent: string;
-  userId: string;
-}
+import { Message, parseMessage, parseMessages } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
 
-interface MessageState {
+interface MessageState extends RequestStatus {
   data: Message;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
 }
 
-interface MessagingsState {
+interface MessagingsState extends RequestStatus {
   byId: Record<string, MessageState>;
   allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
 }
 
+/** Each person's messages, by user id */
 export interface State {
   [userId: string]: MessagingsState;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    userId?: string;
-    id?: string;
-    messaging?: Message;
-  };
-  data?: Message | Message[];
-  err?: string;
-}
+type Handler = (state: State, action: StoreAction) => State;
 
 const initialUserState: MessagingsState = {
   byId: {},
@@ -115,17 +93,15 @@ const updateMessageInState = (
 };
 
 // Fetch all messages for a user - PENDING
-const messagingsPending = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
+const messagingsPending = (state: State, action: StoreAction): State => {
+  const { userId = '' } = action.payload || {};
   
-  if (!userId) return typedState;
+  if (!userId) return state;
   
-  const userState = getUserState(typedState, userId);
+  const userState = getUserState(state, userId);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       isLoading: true,
@@ -135,21 +111,19 @@ const messagingsPending = (state: object, action: object): object => {
 };
 
 // Fetch all messages for a user - SUCCESS
-const messagingsSuccess = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
+const messagingsSuccess = (state: State, action: StoreAction): State => {
+  const { userId = '' } = action.payload || {};
   
-  if (!userId) return typedState;
+  if (!userId) return state;
   
-  const messages = Array.isArray(typedAction.data) ? typedAction.data : [];
-  const userState = getUserState(typedState, userId);
+  const messages = parseMessages(action.data);
+  const userState = getUserState(state, userId);
   const now = Date.now();
 
-  const newById = messages.reduce((acc, message) => ({
-    ...acc,
-    [message.id]: createMessageState(message),
-  }), userState.byId);
+  const newById = {
+    ...userState.byId,
+    ...Object.fromEntries(messages.map(message => [message.id, createMessageState(message)])),
+  };
 
   const newAllIds = Array.from(new Set([
     ...userState.allIds,
@@ -157,7 +131,7 @@ const messagingsSuccess = (state: object, action: object): object => {
   ]));
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       byId: newById,
       allIds: newAllIds,
@@ -169,50 +143,45 @@ const messagingsSuccess = (state: object, action: object): object => {
 };
 
 // Fetch all messages for a user - ERROR
-const messagingsError = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
+const messagingsError = (state: State, action: StoreAction): State => {
+  const { userId = '' } = action.payload || {};
   
-  if (!userId) return typedState;
+  if (!userId) return state;
   
-  const userState = getUserState(typedState, userId);
+  const userState = getUserState(state, userId);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       isLoading: false,
-      error: typedAction.err || 'Unknown error',
+      error: errorText(action.err),
     },
   };
 };
 
 // Fetch/Create/Update single message - PENDING
-const messagingPending = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '', messaging } = typedAction.payload || {};
+const messagingPending = (state: State, action: StoreAction): State => {
+  const { id = '', messaging, userId: owner } = action.payload || {};
   
-  const userId = messaging?.userId || findUserIdByMessageId(typedState, id);
+  const userId = owner || findUserIdByMessageId(state, id);
 
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = getUserState(typedState, userId);
+  const userState = getUserState(state, userId);
   const existingMessage = userState.byId[id];
-  const messageData = existingMessage?.data || messaging || {
+  const messageData: Message = existingMessage?.data ?? {
     id,
-    name: '',
-    email: '',
-    message: '',
-    messageUsersId: '',
-    subject: '',
-    userSent: '',
-    userId,
-  } as Message;
+    name: messaging?.name ?? null,
+    email: messaging?.email ?? null,
+    message: messaging?.message ?? null,
+    messageUsersId: messaging?.messageUsersId ?? null,
+    subject: messaging?.subject ?? null,
+    userSent: messaging?.userSent ?? null,
+  };
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: {
@@ -229,24 +198,23 @@ const messagingPending = (state: object, action: object): object => {
 };
 
 // Fetch/Create single message - SUCCESS
-const messagingSuccess = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
-  const message = typedAction.data as Message;
+const messagingSuccess = (state: State, action: StoreAction): State => {
+  const { id = '' } = action.payload || {};
+  const message = parseMessage(action.data);
+  // A message is kept under the person whose list it was added to
+  const userId = findUserIdByMessageId(state, id);
   
-  if (!message?.userId) return typedState;
+  if (!message || !userId) return state;
   
-  const { userId } = message;
-  const userState = getUserState(typedState, userId);
-  const existingData = userState.byId[id]?.data || {};
+  const userState = getUserState(state, userId);
+  const existingData = userState.byId[id]?.data;
 
   const newAllIds = userState.allIds.includes(id)
     ? userState.allIds
     : [...userState.allIds, id];
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: {
@@ -259,25 +227,23 @@ const messagingSuccess = (state: object, action: object): object => {
 };
 
 // Update single message - SUCCESS
-const messagingSuccessUpdate = (state: object, action: object): object =>
+const messagingSuccessUpdate = (state: State, action: StoreAction): State =>
   messagingSuccess(state, action);
 
 // Delete single message - SUCCESS
-const messagingSuccessDelete = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const messagingSuccessDelete = (state: State, action: StoreAction): State => {
+  const { id = '' } = action.payload || {};
   
-  const userId = findUserIdByMessageId(typedState, id);
+  const userId = findUserIdByMessageId(state, id);
   
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = typedState[userId];
+  const userState = state[userId];
   const { [id]: _deleted, ...remainingById } = userState.byId;
   const newAllIds = userState.allIds.filter(messageId => messageId !== id);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: remainingById,
@@ -287,32 +253,30 @@ const messagingSuccessDelete = (state: object, action: object): object => {
 };
 
 // Fetch/Create/Update/Delete single message - ERROR
-const messagingError = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '', messaging } = typedAction.payload || {};
+const messagingError = (state: State, action: StoreAction): State => {
+  const { id = '', userId: owner } = action.payload || {};
   
-  const userId = messaging?.userId || findUserIdByMessageId(typedState, id);
+  const userId = owner || findUserIdByMessageId(state, id);
   
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = typedState[userId];
+  const userState = state[userId];
   
-  if (!userState?.byId?.[id]) return typedState;
+  if (!userState?.byId?.[id]) return state;
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: updateMessageInState(userState.byId, id, {
         isLoading: false,
-        error: typedAction.err || 'Unknown error',
+        error: errorText(action.err),
       }),
     },
   };
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_MESSAGINGS_PENDING]: messagingsPending,
   [REQ_MESSAGINGS_SUCCESS]: messagingsSuccess,
   [REQ_MESSAGINGS_ERROR]: messagingsError,
@@ -328,6 +292,18 @@ const reducer = createReducer(initialState, {
   [DELETE_MESSAGE_PENDING]: messagingPending,
   [DELETE_MESSAGE_SUCCESS]: messagingSuccessDelete,
   [DELETE_MESSAGE_ERROR]: messagingError,
-});
+};
 
-export default reducer as (state: State | undefined, action: Action) => State;
+/** Messages, by user */
+const reducer = (state: State = initialState, action: StoreAction): State => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

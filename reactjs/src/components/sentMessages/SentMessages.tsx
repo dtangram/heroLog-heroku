@@ -9,9 +9,6 @@ import logo from '../../img/logo.png';
 import type { ConnectorProps } from './container';
 import { showAlert, showConfirm } from '../dialog';
 
-interface RouteParams extends Record<string, string | undefined> {
-  userId: string;
-}
 
 const SentMessages = ({
   fetchMessagingsSent,
@@ -19,7 +16,7 @@ const SentMessages = ({
   messagings = {},
   deleteMessaging,
 }: ConnectorProps) => {
-  const { userId = '' } = useParams<RouteParams>();
+  const { userId = '' } = useParams();
 
   // Fetch sent messages and user data on mount
   useEffect(() => {
@@ -33,10 +30,10 @@ const SentMessages = ({
   }, [userId, fetchUser, fetchMessagingsSent]);
 
   // Handle message deletion
-  const handleDelete = useCallback(async (id: string, subject: string): Promise<void> => {
+  const handleDelete = useCallback(async (id: string, subject: string | null): Promise<void> => {
     if (!id) return;
 
-    const confirmed = await showConfirm(`"${subject}" will be deleted. This can't be undone.`, {
+    const confirmed = await showConfirm(`${subject ? `"${subject}"` : 'This message'} will be deleted. This can't be undone.`, {
       title: 'Delete this message?',
       confirmLabel: 'Delete',
       tone: 'danger',
@@ -192,7 +189,7 @@ const SentMessages = ({
                       className={styles.deleteStyle} 
                       type="button" 
                       onClick={() => handleDelete(id, subject)}
-                      aria-label={`Delete message: ${subject}`}
+                      aria-label={`Delete message: ${subject ?? ''}`}
                     >
                       <figure><DeleteIcon /></figure>
                       <p>Delete</p>

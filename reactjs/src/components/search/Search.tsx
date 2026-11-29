@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch } from '../../store';
 import { getAnonymousUserId } from '../../utils/anonymousUser';
 import { BeatLoader } from 'react-spinners';
 import { useSearch } from '../../hooks/useSearch';
@@ -54,7 +54,7 @@ const Search: React.FC = () => {
     handleSuggestionClick
   } = useSearch(userId);
 
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   // Prepares any comics still missing from My Collection search, in the background
   const { enrichmentJob, isCatchingUp } = useEnrichment(userId);
@@ -66,7 +66,7 @@ const Search: React.FC = () => {
   // Load the wish list, so results already on it say so instead of offering to add them again
   useEffect(() => {
     if (localStorage.getItem('token') && localStorage.getItem('id')) {
-      dispatch(fetchWishlists() as any);
+      dispatch(fetchWishlists());
     }
   }, [dispatch]);
 

@@ -9,44 +9,16 @@ import { showConfirm } from '../../dialog';
 import ComicCard, { ComicCardGrid } from '../../comicCard';
 import logo from '../../../img/logo.png';
 import type { ConnectorProps } from './container';
+import type { ComicBook } from '../../../store/entities';
 import { getAnonymousUserId } from '../../../utils/anonymousUser';
 import styles from './styles.module.css';
-
-export interface ComicBook {
-  id: string;
-  title: string;
-  comicIssue: number;
-  author: string;
-  penciler: string;
-  coverartist: string;
-  inker: string;
-  volume: number;
-  year: number;
-  type: string;
-  comicBookCover: string;
-}
-
-export interface ComicBookIssueData {
-  allIds: string[];
-  byId: Record<string, { data: ComicBook }>;
-  isLoading: boolean;
-}
-
-export interface CBListIssues {
-  [titleId: string]: ComicBookIssueData;
-}
-
-interface RouteParams extends Record<string, string | undefined> {
-  coboTitleId: string;
-  cbTitle: string;
-}
 
 const ComicBookListIssues = ({
   fetchComicBooks,
   comicbooklistissues = {},
   deleteComicBook,
 }: ConnectorProps) => {
-  const { coboTitleId = '', cbTitle = '', pubId = '', publisherName = '' } = useParams<RouteParams>();
+  const { coboTitleId = '', cbTitle = '', pubId = '', publisherName = '' } = useParams();
   const location = useLocation();
 
   const userId = localStorage.getItem('id') || getAnonymousUserId();
@@ -61,7 +33,7 @@ const ComicBookListIssues = ({
   }, [coboTitleId, fetchComicBooks, location.state]);
 
   // Handle comic book deletion
-  const handleDelete = useCallback(async (id: string, title: string, issue?: string | number): Promise<void> => {
+  const handleDelete = useCallback(async (id: string, title: string, issue: string | null): Promise<void> => {
     if (!id) return;
 
     // Name the issue, so it doesn't sound like the whole series is being deleted
@@ -90,9 +62,11 @@ const ComicBookListIssues = ({
 
   // Transform ids into array of comic book objects
   // In issue order (#1, #2 ... #423, #491), not the order they were added
-  const comicBooks = (allIds
-    .map(id => byId[id]?.data)
-    .filter(Boolean) as ComicBook[])
+  const comicBooks = allIds
+    .flatMap((id): ComicBook[] => {
+      const comicBook = byId[id]?.data;
+      return comicBook ? [comicBook] : [];
+    })
     .sort((a, b) => (Number(a.comicIssue) || 0) - (Number(b.comicIssue) || 0));
 
   // Lowest and highest issue numbers, for the count line

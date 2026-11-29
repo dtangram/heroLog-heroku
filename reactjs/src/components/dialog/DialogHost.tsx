@@ -24,7 +24,7 @@ const Modal = ({ dialog }: ModalProps) => {
     if (!element) return;
 
     // Put focus back where it was (e.g. the Delete button) once the popup closes
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previouslyFocused = document.activeElement;
     const previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
 
@@ -32,12 +32,13 @@ const Modal = ({ dialog }: ModalProps) => {
       if (typeof element.showModal === 'function') element.showModal();
       else element.setAttribute('open', '');
     }
-    element.querySelector<HTMLButtonElement>('[data-autofocus]')?.focus();
+    const autofocus = element.querySelector('[data-autofocus]');
+    if (autofocus instanceof HTMLElement) autofocus.focus();
 
     return () => {
       document.documentElement.style.overflow = previousOverflow;
       if (element.open && typeof element.close === 'function') element.close();
-      previouslyFocused?.focus?.();
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
   }, []);
 

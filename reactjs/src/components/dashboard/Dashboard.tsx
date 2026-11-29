@@ -6,11 +6,10 @@ import '../../link/styles.module.css';
 import Empty from '../empty';
 import ComicCard, { ComicCardGrid } from '../comicCard';
 import CompactList from '../compactList';
-import { countLabel, splitEmpty } from '../../utils/collection';
+import { countLabel, splitEmptyPublishers } from '../../utils/collection';
 import type { ConnectorProps } from './container';
 import { getAnonymousUserId } from '../../utils/anonymousUser';
 import { showAlert, showConfirm } from '../dialog';
-import type { APICallResult } from '../../store/helpers/callAPIMiddleware';
 import styles from './styles.module.css';
 
 const Dashboard = ({ 
@@ -60,7 +59,7 @@ const Dashboard = ({
 
     // Wait for the delete to finish. The list updates itself when it does;
     // fetching the list at the same time could bring the publisher back.
-    const outcome = (await (deletePublisher?.(id) as unknown as Promise<APICallResult | undefined>)) ?? { ok: false, error: '' };
+    const outcome = (await deletePublisher?.(id)) ?? { ok: false, error: '' };
 
     if (!outcome.ok) {
       console.error('Failed to delete publisher:', outcome.error);
@@ -162,10 +161,7 @@ const Dashboard = ({
   // Publishers without titles get a short row below the cards instead of a
   // full card, so DC and Marvel aren't crowded out by empty ones. If none
   // has titles yet, they all stay as cards, so the page doesn't look empty.
-  const { cards: cardPublishers, empty: emptyPublishers } = splitEmpty(
-    sortedPublishers,
-    publisher => (publisher.titleCount || 0) > 0
-  );
+  const { cards: cardPublishers, empty: emptyPublishers } = splitEmptyPublishers(sortedPublishers);
 
   return (
     <article id="cbDash" className={styles.cbWrap}>

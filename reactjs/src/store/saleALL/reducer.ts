@@ -1,49 +1,23 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_SALE_ALL_COMICS_PENDING,
   REQ_SALE_ALL_COMICS_SUCCESS,
   REQ_SALE_ALL_COMICS_ERROR,
 } from '../actionTypes';
 
-interface SaleComic {
-  id: string;
-  comicBookTitle: string;
-  comicIssue: string;
-  comicBookVolume: string;
-  comicBookYear: string;
-  comicBookPublisher: string;
-  comicBookCover: string;
-  type: string;
-  /** Dollars as text, e.g. "12.50" (null on older listings) */
-  price?: string | null;
-  /** Standard comic grade, e.g. "Near Mint" (null on older listings) */
-  comicCondition?: string | null;
-  userId: string;
-}
+import { parseSales, SaleComic } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
 
-interface SaleComicState {
+interface SaleComicState extends RequestStatus {
   data: SaleComic;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
 }
 
-export interface SalesAllState {
+export interface SalesAllState extends RequestStatus {
   byId: Record<string, SaleComicState>;
   allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    userId?: string;
-  };
-  data?: SaleComic[];
-  err?: string;
-}
+type Handler = (state: SalesAllState, action: StoreAction) => SalesAllState;
 
 const initialState: SalesAllState = {
   byId: {},
@@ -61,34 +35,28 @@ const createSaleComicState = (data: SaleComic): SaleComicState => ({
 });
 
 // Fetch all sales - PENDING
-const salesAllPending = (state: object, action: object): object => {
-  const typedState = state as SalesAllState;
+const salesAllPending = (state: SalesAllState): SalesAllState => {
   
   return {
-    ...typedState,
+    ...state,
     isLoading: true,
     error: null,
   };
 };
 
 // Fetch all sales - SUCCESS
-const salesAllSuccess = (state: object, action: object): object => {
-  const typedState = state as SalesAllState;
-  const typedAction = action as Action;
-  const sales = Array.isArray(typedAction.data) ? typedAction.data : [];
+const salesAllSuccess = (state: SalesAllState, action: StoreAction): SalesAllState => {
+  const sales = parseSales(action.data);
   const now = Date.now();
   
   // Replace the list with what the server returned, so deleted listings
   // disappear (merging kept them until the page was refreshed)
-  const newById = sales.reduce<Record<string, SaleComicState>>((acc, sale) => ({
-    ...acc,
-    [sale.id]: createSaleComicState(sale),
-  }), {});
+  const newById = Object.fromEntries(sales.map(sale => [sale.id, createSaleComicState(sale)]));
   
   const newAllIds = sales.map(sale => sale.id);
 
   return {
-    ...typedState,
+    ...state,
     byId: newById,
     allIds: newAllIds,
     loadedAt: now,
@@ -98,21 +66,31 @@ const salesAllSuccess = (state: object, action: object): object => {
 };
 
 // Fetch all sales - ERROR
-const salesAllError = (state: object, action: object): object => {
-  const typedState = state as SalesAllState;
-  const typedAction = action as Action;
+const salesAllError = (state: SalesAllState, action: StoreAction): SalesAllState => {
   
   return {
-    ...typedState,
+    ...state,
     isLoading: false,
-    error: typedAction.err || 'Failed to fetch all sales',
+    error: errorText(action.err, 'Failed to fetch all sales'),
   };
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_SALE_ALL_COMICS_PENDING]: salesAllPending,
   [REQ_SALE_ALL_COMICS_SUCCESS]: salesAllSuccess,
   [REQ_SALE_ALL_COMICS_ERROR]: salesAllError,
-});
+};
 
-export default reducer as (state: SalesAllState | undefined, action: Action) => SalesAllState;
+/** Every seller's listings, for Home */
+const reducer = (state: SalesAllState = initialState, action: StoreAction): SalesAllState => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { z } from 'zod';
 import API from '../API';
 
 export interface ScanResult {
@@ -15,15 +16,34 @@ export interface ScanResult {
   penciler?: string;
   inker?: string;
   coverartist?: string;
-  type: 'Regular' | 'Variant';
+  /** "regular" or "variant", as the scanner read it */
+  type: string;
   confidence: number;
 }
 
-interface ScanResponse {
-  success: boolean;
-  data?: ScanResult;
-  error?: string;
-}
+const scanResultSchema = z.object({
+  comicBookTitle: z.string().optional(),
+  title: z.string().optional(),
+  comicIssue: z.string(),
+  comicBookVolume: z.string(),
+  volume: z.string().optional(),
+  comicBookYear: z.string(),
+  year: z.string().optional(),
+  comicBookPublisher: z.string(),
+  author: z.string().optional(),
+  penciler: z.string().optional(),
+  inker: z.string().optional(),
+  coverartist: z.string().optional(),
+  type: z.string(),
+  confidence: z.number(),
+});
+
+/** The scanner's reply: the result under `data`, or an error */
+const scanReplySchema = z.object({
+  success: z.boolean(),
+  data: scanResultSchema.nullish(),
+  error: z.string().optional(),
+});
 
 export const useComicScanner = () => {
   const [isScanning, setIsScanning] = useState(false);
@@ -41,30 +61,20 @@ export const useComicScanner = () => {
     try {
       console.log('🔍 Scanning cover:', imageUrl);
 
-      const response = await API.post<ScanResponse>('/ai/scan-comic-cover', {
+      const response = await API.post('/ai/scan-comic-cover', {
         imageUrl
-      }) as any;
+      });
 
-      console.log('📦 Full response:', response);
-
-      if (response && typeof response === 'object') {
-        // ✅ Check for success field (handles both success/failure)
-        if ('success' in response) {
-          if (response.success && response.data) {
-            console.log('✅ Scan successful:', response.data);
-            return response.data;
-          } else {
-            const errorMsg = response.error || 'Scan failed';
-            console.error('❌ Scan failed:', errorMsg);
-            setScanError(errorMsg);
-            return null;
-          }
-        } 
-        // If response IS the scan result (no wrapper)
-        else if ('comicBookTitle' in response || 'title' in response) {
-          console.log('✅ Scan successful (unwrapped):', response);
-          return response as ScanResult;
+      const reply = scanReplySchema.safeParse(response);
+      if (reply.success) {
+        if (reply.data.success && reply.data.data) {
+          console.log('✅ Scan successful:', reply.data.data);
+          return reply.data.data;
         }
+        const errorMsg = reply.data.error || 'Scan failed';
+        console.error('❌ Scan failed:', errorMsg);
+        setScanError(errorMsg);
+        return null;
       }
       
       const errorMsg = 'Could not parse scan response';

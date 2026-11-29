@@ -17,10 +17,13 @@ import {
   DELETE_COMIC_BOOK_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import { apiCall, APIThunk } from '../helpers/apiCall';
+import type { RootState } from '../index';
 
+export type { ComicBook } from '../entities';
 
-interface ComicBook {
-  id: string;
+/** A comic book as the form has it: every field is text */
+export interface ComicBookForm {
   title: string;
   comicIssue: string;
   author: string;
@@ -31,34 +34,12 @@ interface ComicBook {
   year: string;
   type: string;
   comicBookCover: string;
-  titleID: string;
-  coboTitleId?: string;  // ✅ Alternative field name from URL
+  titleID?: string;
+  /** The title id from the page address, when titleID isn't set */
+  coboTitleId?: string;
 }
 
-interface ComicBookState {
-  byId: Record<string, {
-    data: ComicBook;
-    isLoading: boolean;
-    loadedAt: number;
-    error: string | null;
-  }>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
 
-interface RootState {
-  comicbooklistissues: Record<string, ComicBookState>;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: ComicBook | ComicBook[] | { data: ComicBook | ComicBook[] } }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | ComicBook | Partial<ComicBook>>;
-  transformResponse?: (response: any) => any;
-}
 
 const isCached = (loadedAt: number): boolean => {
   return loadedAt > 0 && Date.now() - loadedAt < STORE_CACHE_MS;
@@ -85,7 +66,7 @@ const shouldFetchComicBook = (state: RootState, id: string): boolean => {
   return !isCached(comicBookState.loadedAt);
 };
 
-const validateComicBook = (comicBook: Partial<ComicBook>): void => {
+const validateComicBook = (comicBook: ComicBookForm): void => {
   console.log('🔍 Validating comic book:', comicBook);
   
   if (!comicBook.title?.trim()) {
@@ -103,48 +84,26 @@ const validateComicBook = (comicBook: Partial<ComicBook>): void => {
   }
 };
 
-// Transform API response to match Redux store expectations
-const transformComicBookResponse = (response: any): ComicBook => {
-  const data = response.data?.data || response.data || response;
-  
-  return {
-    ...data,
-    titleID: data.titleID || data.comicbooktitlerelId,
-  };
-};
-
-const transformComicBooksResponse = (response: any): ComicBook[] => {
-  const data = response.data?.data || response.data || response;
-  const books = Array.isArray(data) ? data : [data];
-  
-  return books.map(book => ({
-    ...book,
-    titleID: book.titleID || book.comicbooktitlerelId,
-  }));
-};
-
-export const fetchComicBooks = (titleID: string): APIAction => ({
+export const fetchComicBooks = (titleID: string): APIThunk => apiCall({
   types: [
     REQ_COMIC_BOOKS_PENDING,
     REQ_COMIC_BOOKS_SUCCESS,
     REQ_COMIC_BOOKS_ERROR,
   ],
   callAPI: () => API.get(`/comicbook/titles/${titleID}`),
-  shouldCallAPI: (state: RootState) => shouldFetchTitleComicBooks(state, titleID),
+  shouldCallAPI: state => shouldFetchTitleComicBooks(state, titleID),
   payload: { titleID },
-  transformResponse: transformComicBooksResponse,
 });
 
-export const fetchComicBook = (id: string): APIAction => ({
+export const fetchComicBook = (id: string): APIThunk => apiCall({
   types: [
     REQ_COMIC_BOOK_PENDING,
     REQ_COMIC_BOOK_SUCCESS,
     REQ_COMIC_BOOK_ERROR,
   ],
   callAPI: () => API.get(`/comicbook/${id}`),
-  shouldCallAPI: (state: RootState) => shouldFetchComicBook(state, id),
+  shouldCallAPI: state => shouldFetchComicBook(state, id),
   payload: { id },
-  transformResponse: transformComicBookResponse,
 });
 
 /** allowDuplicate: the user has confirmed saving a second copy of an issue they already have */
@@ -152,7 +111,7 @@ export interface SaveOptions {
   allowDuplicate?: boolean;
 }
 
-export const createComicBook = (comicbooklistissue: Omit<ComicBook, 'id'>, { allowDuplicate = false }: SaveOptions = {}): APIAction => {
+export const createComicBook = (comicbooklistissue: ComicBookForm, { allowDuplicate = false }: SaveOptions = {}): APIThunk => {
   validateComicBook(comicbooklistissue);
   
   // ✅ Use titleID or coboTitleId
@@ -160,7 +119,7 @@ export const createComicBook = (comicbooklistissue: Omit<ComicBook, 'id'>, { all
   
   console.log('📝 Creating comic book with titleID:', titleID);
   
-  return {
+  return apiCall({
     types: [
       ADD_COMIC_BOOK_PENDING,
       ADD_COMIC_BOOK_SUCCESS,
@@ -185,13 +144,12 @@ export const createComicBook = (comicbooklistissue: Omit<ComicBook, 'id'>, { all
       comicbooklistissue: {
         title: comicbooklistissue.title,
         type: comicbooklistissue.type,
-      } as Partial<ComicBook>,
+      },
     },
-    transformResponse: transformComicBookResponse,
-  };
+  });
 };
 
-export const updateComicBook = (comicbook: ComicBook, { allowDuplicate = false }: SaveOptions = {}): APIAction => {
+export const updateComicBook = (comicbook: ComicBookForm & { id: string }, { allowDuplicate = false }: SaveOptions = {}): APIThunk => {
   if (!comicbook.title?.trim()) {
     throw new Error('Comic book title is required');
   }
@@ -214,7 +172,7 @@ export const updateComicBook = (comicbook: ComicBook, { allowDuplicate = false }
     titleID,
   } = comicbook;
 
-  return {
+  return apiCall({
     types: [
       UPDATE_COMIC_BOOK_PENDING,
       UPDATE_COMIC_BOOK_SUCCESS,
@@ -238,13 +196,12 @@ export const updateComicBook = (comicbook: ComicBook, { allowDuplicate = false }
       comicbooklistissue: {
         id,
         titleID,
-      } as Partial<ComicBook>,
+      },
     },
-    transformResponse: transformComicBookResponse,
-  };
+  });
 };
 
-export const deleteComicBook = (id: string): APIAction => ({
+export const deleteComicBook = (id: string): APIThunk => apiCall({
   types: [
     DELETE_COMIC_BOOK_PENDING,
     DELETE_COMIC_BOOK_SUCCESS,

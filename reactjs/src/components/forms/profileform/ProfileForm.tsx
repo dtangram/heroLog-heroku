@@ -5,7 +5,6 @@ import FormErrors from '../../../formErrors';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import styles from './styles.module.css';
-import API from '../../../API';
 import { showAlert } from '../../dialog';
 import { AccountCircle } from '@mui/icons-material';
 import CoverPicker from '../../coverPicker/CoverPicker';
@@ -14,6 +13,9 @@ import { usePageTitle } from '../../documentTitle';
 import { passwordProblem } from '../../../utils/password';
 import { EMAIL_REGEX, MIN_NAME_LENGTH } from '../../../constants/forms';
 import { MAX_IMAGE_SIZE, VALID_IMAGE_EXTENSIONS } from '../../../constants/uploads';
+import { signUpload } from '../../../utils/uploads';
+import type { User } from '../../../store/entities';
+import type { SignupForm } from '../../../store/signup/actions';
 
 interface FormErrorsType {
   firstname: string;
@@ -23,30 +25,15 @@ interface FormErrorsType {
   password: string;
 }
 
-interface User {
-  id: string;
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  password?: string;
-  profilePic: string;
-}
-
 interface ProfileFormProps {
   signup: User;
   fetchUser: (id: string) => void;
-  updateUser: (user: User) => void;
-}
-
-interface S3SignResponse {
-  signedRequest: string;
-  url: string;
+  updateUser: (user: SignupForm & { id: string }) => void;
 }
 
 
 const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams();
   const userId = localStorage.getItem('id') || '';
   const navigate = useNavigate();
   
@@ -145,10 +132,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
 
     setIsUploading(true);
     try {
-      const response = await API.post<S3SignResponse>('/s3/sign', { fileName: file.name, fileType: file.type });
-      // The API sends { success, data, timestamp }; the signed URL is in data
-      const { signedRequest, url } = response.data;
-      if (!signedRequest || !url) throw new Error('Invalid S3 response - missing signed URL');
+      const { signedRequest, url } = await signUpload(file);
 
       await axios.put(signedRequest, file, { headers: { 'Content-Type': file.type } });
       setFormData(prev => ({ ...prev, profilePic: url }));
@@ -176,7 +160,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
       return;
     }
 
-    const updatedUser: User = {
+    const updatedUser: SignupForm & { id: string } = {
       id,
       firstname: formData.firstname,
       lastname: formData.lastname,
@@ -185,7 +169,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
       // Only sent when a new one was typed, so a blank field keeps the current password
       ...(formData.password ? { password: formData.password } : {}),
       profilePic: formData.profilePic
-    } as User;
+    };
 
     updateUser(updatedUser);
     setSuccessMessage('success');

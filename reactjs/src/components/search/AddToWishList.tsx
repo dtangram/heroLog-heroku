@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Link as RRLink } from 'react-router-dom';
 import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd';
 import BookmarkAddedIcon from '@mui/icons-material/BookmarkAdded';
-import type { RootState } from '../../store';
+import { RootState, useAppDispatch } from '../../store';
 import { addToWishlist } from '../../store/wishlist/actions';
-import type { APICallResult } from '../../store/helpers/callAPIMiddleware';
 import { notify, showAlert } from '../dialog';
 import type { ClaudeResult } from '../../hooks/useSearch';
 import styles from './styles.module.css';
@@ -15,11 +14,6 @@ export interface WishIssue {
   issue: string;
 }
 
-/**
- * "Detective Comics #27" → { title: "Detective Comics", issue: "27" }.
- * Null for results that aren't one numbered issue (a story arc or a
- * collected edition), since a wish list entry is a single comic.
- */
 export const parseIssueTitle = (text: string): WishIssue | null => {
   const match = /^(.+?)\s*#\s*(\d+)\b/.exec(text.trim());
   return match ? { title: match[1].trim(), issue: match[2] } : null;
@@ -44,18 +38,18 @@ interface Props {
  * for comics already there, and nothing for results that aren't one issue.
  */
 const AddToWishList = ({ result, userId }: Props) => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const [isAdding, setIsAdding] = useState(false);
   const parsed = parseIssueTitle(result.title);
   const signedIn = Boolean(localStorage.getItem('token') && userId);
 
-  const wishlist = useSelector((state: RootState) => (state as any)?.wishlists?.[userId]);
+  const wishlist = useSelector((state: RootState) => state.wishlists[userId]);
   const alreadyWished =
     parsed &&
-    Object.values<any>(wishlist?.byId ?? {}).some(
+    Object.values(wishlist?.byId ?? {}).some(
       ({ data }) =>
-        normalize(data?.comicBookTitle) === normalize(parsed.title) &&
-        normalize(data?.comicIssue) === normalize(parsed.issue)
+        normalize(data.comicBookTitle) === normalize(parsed.title) &&
+        normalize(data.comicIssue) === normalize(parsed.issue)
     );
 
   if (!parsed || !result.publisher?.trim()) return null;
@@ -81,7 +75,7 @@ const AddToWishList = ({ result, userId }: Props) => {
 
   const handleAdd = async () => {
     setIsAdding(true);
-    const outcome = (await dispatch(
+    const outcome = await dispatch(
       addToWishlist({
         comicBookTitle: parsed.title,
         comicIssue: parsed.issue,
@@ -90,14 +84,14 @@ const AddToWishList = ({ result, userId }: Props) => {
         comicBookPublisher: result.publisher.trim(),
         comicBookCover: '',
         type: 'regular',
-      }) as any
-    )) as APICallResult;
+      })
+    );
     setIsAdding(false);
 
-    if (outcome.ok) {
+    if (outcome?.ok) {
       notify(`Added ${name} to your Wish List.`);
     } else {
-      showAlert(`${name} couldn't be added to your Wish List. ${outcome.error}`, {
+      showAlert(`${name} couldn't be added to your Wish List. ${outcome?.ok === false ? outcome.error : ''}`, {
         title: 'Not added',
       });
     }

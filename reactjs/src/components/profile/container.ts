@@ -4,38 +4,12 @@ import { fetchPublishers } from '../../store/dashboard/actions';
 import { fetchSales } from '../../store/sale/actions';
 import { fetchWishlists } from '../../store/wishlist/actions';
 
-interface Signup {
-  id: string;
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  type: string;
-  profilePic: string;
-}
-
-interface UserProfile {
-  data?: Signup;
-  isLoading: boolean;
-  error: string | null;
-}
+import type { RootState } from '../../store';
 
 /** A per-user list in the store (sales and wish lists are filed by user id) */
 interface UserList {
-  allIds?: string[];
-  isLoading?: boolean;
-}
-
-interface PublisherSummary {
-  titleCount?: number;
-  issueCount?: number;
-}
-
-interface RootState {
-  userProfile: UserProfile;  // ✅ Changed from signups to userProfile
-  publishers?: { byId: Record<string, { data?: PublisherSummary }>; allIds: string[]; isLoading: boolean };
-  sales?: Record<string, UserList>;
-  wishlists?: Record<string, UserList>;
+  allIds: string[];
+  isLoading: boolean;
 }
 
 /** Totals for the "Your Hero-Log" tiles; null while that part is still loading */
@@ -48,12 +22,13 @@ export interface ProfileStats {
 }
 
 const listCount = (list: UserList | undefined): number | null =>
-  !list || (list.isLoading && !list.allIds?.length) ? null : list.allIds?.length ?? 0;
+  !list || (list.isLoading && !list.allIds.length) ? null : list.allIds.length;
 
 export const selectProfileStats = (state: RootState, userId: string): ProfileStats => {
   const { publishers } = state;
-  const loaded = publishers && !(publishers.isLoading && !publishers.allIds?.length);
-  const summaries = (publishers?.allIds ?? []).map(id => publishers?.byId[id]?.data ?? {});
+  // Not loaded until the first answer from the API, so the tiles don't show 0 first
+  const loaded = publishers.loadedAt > 0 && !(publishers.isLoading && !publishers.allIds.length);
+  const summaries = publishers.allIds.flatMap(id => publishers.byId[id]?.data ?? []);
 
   return {
     publishers: loaded ? summaries.length : null,

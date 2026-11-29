@@ -9,26 +9,12 @@ import {
 } from '../../../store/passwordreset/actions';
 import { fetchUserProfile } from '../../../store/user/actions';
 
-interface PasswordReset {
-  username?: string;
-  password?: string;
-  passwordConfirm?: string;
-}
+import type { RootState } from '../../../store';
 
-interface User {
-  id?: string;
-  username?: string;
-}
-
-interface RootState {
-  passwordreset?: PasswordReset;
-  user?: User;
-}
-
-const mapStateToProps = (state: RootState) => {
-  const { passwordreset = {}, user = {} } = state;
-  return { passwordreset, user };
-};
+const mapStateToProps = (state: RootState) => ({
+  passwordreset: state.passwordresets,
+  user: state.userProfile,
+});
 
 const mapDispatchToProps = {
   passwordResetUser,

@@ -3,23 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { connect, ConnectedProps } from 'react-redux';
 import { fetchUserProfile } from './store/user/actions';
 
-interface UserData {
-  id: string;
-}
-
-interface User {
-  data?: UserData;
-  isLoading: boolean;
-}
-
-interface Signins {
-  id?: string;
-}
-
-interface RootState {
-  userProfile: User;  // ✅ Changed from 'user' to 'userProfile'
-  signins: Signins;
-}
+import type { RootState } from './store';
 
 // Map state to props
 const mapStateToProps = (state: RootState) => ({

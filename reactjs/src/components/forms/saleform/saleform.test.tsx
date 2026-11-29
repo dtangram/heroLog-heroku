@@ -2,15 +2,20 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
-import { legacy_createStore as createStore } from 'redux';
-
-/** The collector's publishers, for the Publisher suggestions */
-const publisherStore = () =>
-  createStore((state: unknown) => state, {
-    publishers: { byId: { p1: { data: { publisherName: 'DC Comics' } } }, allIds: ['p1'], isLoading: false },
-  } as any);
 import SaleForm from './SaleForm';
 import { mapStateToProps } from './container';
+import { makeStore } from '../../../store';
+import { aPublisher, aSale, emptyState, loaded } from '../../../test-fixtures';
+
+/** The collector's publishers, for the Publisher suggestions */
+const publishers = {
+  byId: { p1: loaded.publisher(aPublisher({ id: 'p1', publisherName: 'DC Comics' })) },
+  allIds: ['p1'],
+  isLoading: false,
+  loadedAt: 1,
+  error: null,
+};
+const publisherStore = () => makeStore({ publishers });
 
 jest.mock('../../../API');
 jest.mock('../../../utils/anonymousUser', () => ({ getAnonymousUserId: () => 'anonymous-id' }));
@@ -24,7 +29,7 @@ const USER_ID = 'user-1';
 // A saved comic as the API returns it: issue, volume and year are numbers,
 // the price is text ("12.50", as Postgres sends DECIMAL), and the owner is
 // saleUsersId (not userId).
-const supermanFromApi = {
+const supermanFromApi = aSale({
   id: 'comic-superman-25',
   comicBookTitle: 'Superman',
   comicIssue: 25,
@@ -36,8 +41,7 @@ const supermanFromApi = {
   price: '12.50',
   comicCondition: 'Near Mint',
   saleUsersId: USER_ID,
-  userId: USER_ID,
-};
+});
 
 // A listing saved before prices existed
 const batmanWithoutPrice = {
@@ -52,13 +56,17 @@ const batmanWithoutPrice = {
 
 // The store after the list page loaded Superman #25
 const state = {
+  ...emptyState(),
   sales: {
     [USER_ID]: {
       byId: {
-        'comic-superman-25': { data: supermanFromApi, loadedAt: Date.now() },
-        'comic-batman-497': { data: batmanWithoutPrice, loadedAt: Date.now() },
+        'comic-superman-25': loaded.sale(supermanFromApi),
+        'comic-batman-497': loaded.sale(batmanWithoutPrice),
       },
       allIds: ['comic-superman-25', 'comic-batman-497'],
+      isLoading: false,
+      loadedAt: 1,
+      error: null,
     },
   },
 };
@@ -73,7 +81,7 @@ const renderForm = (path: string, route: string) => {
     <Provider store={publisherStore()}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path={route} element={<SaleForm {...(mapStateToProps(state as any) as any)} {...(actions as any)} />} />
+          <Route path={route} element={<SaleForm {...mapStateToProps(state)} {...actions} />} />
         </Routes>
       </MemoryRouter>
     </Provider>

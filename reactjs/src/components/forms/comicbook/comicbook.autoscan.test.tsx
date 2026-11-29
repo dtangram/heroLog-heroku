@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ComicBook from './ComicBook';
 import { mapStateToProps } from './container';
+import { aComicBook, emptyState, loaded } from '../../../test-fixtures';
 
 jest.mock('../../../API');
 jest.mock('../../../utils/anonymousUser', () => ({ getAnonymousUserId: () => 'anonymous-id' }));
@@ -10,7 +11,7 @@ jest.mock('../../../utils/anonymousUser', () => ({ getAnonymousUserId: () => 'an
 const mockScanCover = jest.fn();
 jest.mock('../../../hooks/useComicScanner', () => ({
   useComicScanner: () => ({
-    scanCover: (...args: unknown[]) => mockScanCover(...args),
+    scanCover: (imageUrl: string) => mockScanCover(imageUrl),
     isScanning: false,
     scanError: '',
   }),
@@ -34,16 +35,18 @@ const actions = {
 };
 
 const state = {
+  ...emptyState(),
   comicbooklistissues: {
     'title-batman': {
       byId: {
-        'comic-497': {
-          data: {
-            id: 'comic-497', title: 'Batman', comicIssue: 497, author: '', penciler: '',
-            coverartist: '', inker: '', volume: 0, year: 1993, comicBookCover: 'batman-497.jpg', type: 'regular',
-          },
-        },
+        'comic-497': loaded.comicBook(
+          aComicBook({ id: 'comic-497', title: 'Batman', comicIssue: '497', year: 1993, comicBookCover: 'batman-497.jpg', titleID: 'title-batman' })
+        ),
       },
+      allIds: ['comic-497'],
+      isLoading: false,
+      loadedAt: 1,
+      error: null,
     },
   },
 };
@@ -52,7 +55,7 @@ const showForm = (path: string, route: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path={route} element={<ComicBook {...(mapStateToProps(state as any) as any)} {...(actions as any)} />} />
+        <Route path={route} element={<ComicBook {...mapStateToProps(state)} {...actions} />} />
       </Routes>
     </MemoryRouter>
   );

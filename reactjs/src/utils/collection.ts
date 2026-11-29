@@ -1,3 +1,5 @@
+import type { ComicBookTitle, Publisher } from '../store/entities';
+
 export const countLabel = (count: number | null | undefined, singular: string, plural = `${singular}s`): string => {
   const n = Number(count) || 0;
   return `${n.toLocaleString('en-US')} ${n === 1 ? singular : plural}`;
@@ -9,9 +11,27 @@ export const issueRange = (first: number | null | undefined, last: number | null
   return `#${first}–#${last}`;
 };
 
-export const splitEmpty = <T,>(items: T[], hasContents: (item: T) => boolean): { cards: T[]; empty: T[] } => {
-  if (!items.some(hasContents)) return { cards: items, empty: [] };
-  return { cards: items.filter(hasContents), empty: items.filter(item => !hasContents(item)) };
+const hasAny = (count: number | undefined): boolean => (count || 0) > 0;
+
+/**
+ * Publishers with titles go on cards and empty ones in their own list, unless
+ * none has titles yet; then they all stay as cards.
+ */
+export const splitEmptyPublishers = (publishers: Publisher[]): { cards: Publisher[]; empty: Publisher[] } => {
+  if (!publishers.some(publisher => hasAny(publisher.titleCount))) return { cards: publishers, empty: [] };
+  return {
+    cards: publishers.filter(publisher => hasAny(publisher.titleCount)),
+    empty: publishers.filter(publisher => !hasAny(publisher.titleCount)),
+  };
+};
+
+/** The same for a publisher's titles, by issue count */
+export const splitEmptyTitles = (titles: ComicBookTitle[]): { cards: ComicBookTitle[]; empty: ComicBookTitle[] } => {
+  if (!titles.some(title => hasAny(title.issueCount))) return { cards: titles, empty: [] };
+  return {
+    cards: titles.filter(title => hasAny(title.issueCount)),
+    empty: titles.filter(title => !hasAny(title.issueCount)),
+  };
 };
 
 export const comicsOf = (title: string): string => {

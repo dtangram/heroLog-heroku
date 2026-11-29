@@ -5,34 +5,9 @@ import {
   updateComicBookTitle,
 } from '../../../store/comicbooklist/actions';
 
-interface ComicBookTitle {
-  id: string
-  cbTitle: string
-  collectpubId: string
-  collectPubName: string
-}
+import type { ComicBookTitle } from '../../../store/entities';
+import type { RootState } from '../../../store';
 
-interface ComicBookTitleState {
-  data: ComicBookTitle;
-}
-
-interface ComicBookTitlesState {
-  byId: {
-    [key: string]: ComicBookTitleState;
-  };
-}
-
-interface RootState {
-  comicbooklists: {
-    [collectpubId: string]: ComicBookTitlesState;
-  };
-}
-
-/**
- * Every loaded title, keyed by its id, across all publishers.
- * The form picks the one matching the :id in the URL. (Previously this
- * returned whichever title was stored last, so Edit could show the wrong one.)
- */
 export const mapStateToProps = (state: RootState) => {
   const titlesById: Record<string, ComicBookTitle> = {};
 

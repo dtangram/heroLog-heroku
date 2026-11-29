@@ -17,45 +17,17 @@ import {
   DELETE_COMIC_BOOK_TITLE_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import type { ComicBookTitle } from '../entities';
+import { apiCall, APIThunk } from '../helpers/apiCall';
+import type { RootState } from '../index';
+
+export type { ComicBookTitle } from '../entities';
+
+/** A title's state in the store */
+type ComicBookTitleState = RootState['comicbooklists'][string]['byId'][string];
+type ComicBookTitlesState = RootState['comicbooklists'][string];
 
 
-interface ComicBookTitle {
-  id: string
-  cbTitle: string
-  collectpubId: string
-  collectPubName: string
-  /** Sent by the title list endpoint: issue count, newest cover and issue range */
-  issueCount?: number
-  coverUrl?: string | null
-  firstIssue?: number | null
-  lastIssue?: number | null
-}
-
-interface ComicBookTitleState {
-  data: ComicBookTitle;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
-
-interface ComicBookTitlesState {
-  byId: Record<string, ComicBookTitleState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface RootState {
-  comicbooklists: Record<string, ComicBookTitlesState>;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: ComicBookTitle | ComicBookTitle[] }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | ComicBookTitle | Partial<ComicBookTitle>>;
-}
 
 const isCached = (loadedAt: number): boolean => 
   loadedAt > 0 && Date.now() - loadedAt < STORE_CACHE_MS;
@@ -107,7 +79,7 @@ const validateComicBookTitle = (title: Partial<ComicBookTitle>): void => {
  * Loads a publisher's titles. Pass fresh = true to skip the 5-minute cache,
  * e.g. on the title list page, so its issue counts are never out of date.
  */
-export const fetchComicBookTitles = (collectpubId: string, fresh = false): APIAction => ({
+export const fetchComicBookTitles = (collectpubId: string, fresh = false): APIThunk => apiCall({
   types: [
     REQ_COMIC_BOOK_TITLES_PENDING,
     REQ_COMIC_BOOK_TITLES_SUCCESS,
@@ -118,7 +90,7 @@ export const fetchComicBookTitles = (collectpubId: string, fresh = false): APIAc
   payload: { collectpubId },
 });
 
-export const fetchComicBookTitle = (id: string): APIAction => ({
+export const fetchComicBookTitle = (id: string): APIThunk => apiCall({
   types: [
     REQ_COMIC_BOOK_TITLE_PENDING,
     REQ_COMIC_BOOK_TITLE_SUCCESS,
@@ -130,13 +102,13 @@ export const fetchComicBookTitle = (id: string): APIAction => ({
 });
 
 export const createComicBookTitle = (
-  comicbooklist: Omit<ComicBookTitle, 'id'>
-): APIAction => {
+  comicbooklist: { cbTitle: string; collectpubId: string; collectPubName?: string }
+): APIThunk => {
   validateComicBookTitle(comicbooklist);
 
   console.log('Creating comic book title:', comicbooklist);
 
-  return {
+  return apiCall({
     types: [
       ADD_COMIC_BOOK_TITLE_PENDING,
       ADD_COMIC_BOOK_TITLE_SUCCESS,
@@ -151,20 +123,19 @@ export const createComicBookTitle = (
       collectpubId: comicbooklist.collectpubId,
       comicbooklist: {
         cbTitle: comicbooklist.cbTitle
-      } as Partial<ComicBookTitle>,
-      collectPubName: comicbooklist.collectPubName,
+      },
     },
-  };
+  });
 };
 
 export const updateComicBookTitle = (
   { id, cbTitle }: Pick<ComicBookTitle, 'id' | 'cbTitle'>
-): APIAction => {
+): APIThunk => {
   if (!cbTitle?.trim()) {
     throw new Error('Comic book title is required');
   }
 
-  return {
+  return apiCall({
     types: [
       UPDATE_COMIC_BOOK_TITLE_PENDING,
       UPDATE_COMIC_BOOK_TITLE_SUCCESS,
@@ -172,10 +143,10 @@ export const updateComicBookTitle = (
     ],
     callAPI: () => API.put(`/comicbooktitles/${id}`, { cbTitle: cbTitle.trim() }),
     payload: { id },
-  };
+  });
 };
 
-export const deleteComicBookTitle = (id: string): APIAction => ({
+export const deleteComicBookTitle = (id: string): APIThunk => apiCall({
   types: [
     DELETE_COMIC_BOOK_TITLE_PENDING,
     DELETE_COMIC_BOOK_TITLE_SUCCESS,
