@@ -28,3 +28,10 @@ export const toCoverType = (value: string | null | undefined): CoverType => {
   if (text === 'variant') return 'Variant';
   return '';
 };
+/** A comic's name as the forms show it: "Batman #497", or just the title with no issue */
+export const comicName = (title: string, issue: string): string =>
+  issue.trim() ? `${title.trim()} #${issue.trim()}` : title.trim();
+
+/** What a form says once a save worked, naming what was saved */
+export const savedMessage = (name: string, isEdit: boolean, added: string): string =>
+  isEdit ? `Saved your changes to ${name}.` : `${name} ${added}`;

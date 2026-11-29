@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, ChangeEvent, FormEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import styles from './styles.module.css';
 import { passwordProblem } from '../../../utils/password';
 import { EMAIL_REGEX, MIN_NAME_LENGTH, PASSWORD_RULE } from '../../../constants/forms';
@@ -8,13 +8,18 @@ import { DEFAULT_PROFILE_PIC } from '../../../constants/user';
 import { TERMS_URL } from '../../../constants/links';
 import type { User } from '../../../store/entities';
 
-interface FormErrorsType {
+/** The fields checked as they're typed */
+type SignupField = 'firstname' | 'lastname' | 'username' | 'email' | 'password';
+
+type FormErrorsType = {
   firstname: string;
   lastname: string;
   username: string;
   email: string;
   password: string;
-}
+  /** An error from the API that isn't about one field */
+  general?: string;
+};
 
 interface SignupProps {
   signup: User;
@@ -100,7 +105,7 @@ const Signup = ({
     }
   }, [signup]);
 
-  const validateField = useCallback((fieldName: keyof FormErrorsType, value: string): string => {
+  const validateField = useCallback((fieldName: SignupField, value: string): string => {
     const validations = {
       firstname: value.length >= MIN_NAME_LENGTH ? '' : 'First name is required',
       lastname: value.length >= MIN_NAME_LENGTH ? '' : 'Last name is required',
@@ -171,14 +176,15 @@ const Signup = ({
         </h1>
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
+          <form method="POST" onSubmit={handleSubmit} noValidate>
+            <FormError message={formErrors.general} />
 
             <fieldset>
               <label htmlFor="firstname">
                 First name
                 <input
                   id="firstname"
+                  {...errorProps('firstname', formErrors)}
                   className={styles.inputBorder}
                   type="text"
                   autoComplete="given-name"
@@ -187,11 +193,13 @@ const Signup = ({
                   onChange={handleInputChange}
                 />
               </label>
+              <FieldError field="firstname" errors={formErrors} />
 
               <label htmlFor="lastname">
                 Last name
                 <input
                   id="lastname"
+                  {...errorProps('lastname', formErrors)}
                   className={styles.inputBorder}
                   type="text"
                   autoComplete="family-name"
@@ -200,11 +208,13 @@ const Signup = ({
                   onChange={handleInputChange}
                 />
               </label>
+              <FieldError field="lastname" errors={formErrors} />
 
               <label htmlFor="username">
                 Username
                 <input
                   id="username"
+                  {...errorProps('username', formErrors)}
                   className={styles.inputBorder}
                   type="text"
                   autoComplete="username"
@@ -213,11 +223,13 @@ const Signup = ({
                   onChange={handleInputChange}
                 />
               </label>
+              <FieldError field="username" errors={formErrors} />
 
               <label htmlFor="email">
                 Email
                 <input
                   id="email"
+                  {...errorProps('email', formErrors)}
                   className={styles.inputBorder}
                   type="email"
                   autoComplete="email"
@@ -226,6 +238,7 @@ const Signup = ({
                   onChange={handleInputChange}
                 />
               </label>
+              <FieldError field="email" errors={formErrors} />
 
               <label htmlFor="password">
                 Password
@@ -239,7 +252,8 @@ const Signup = ({
                     name="password"
                     value={password}
                     onChange={handleInputChange}
-                    aria-describedby="passwordRule"
+                    aria-invalid={Boolean(formErrors.password) || undefined}
+                    aria-describedby={formErrors.password ? 'passwordRule password-error' : 'passwordRule'}
                   />
                   <button
                     className={styles.showPassword}
@@ -255,6 +269,7 @@ const Signup = ({
                   {PASSWORD_RULE}
                 </span>
               </label>
+              <FieldError field="password" errors={formErrors} />
             </fieldset>
 
             <p className={styles.terms}>

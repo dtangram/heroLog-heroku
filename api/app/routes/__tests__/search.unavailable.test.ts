@@ -7,7 +7,6 @@ import {
   closeMatches,
   isOpenAIUnavailable,
   normalizeTitle,
-  summarizeOwned,
   parseComicList,
   replyText,
 } from '../search';
@@ -67,12 +66,6 @@ describe('matching owned comics', () => {
   it('never treats one issue as another', () => {
     expect(normalizeTitle('Batman #49')).not.toBe(normalizeTitle('Batman #491'));
     expect(normalizeTitle('Batman #5')).not.toBe(normalizeTitle('Batman #500'));
-  });
-
-  it('lists the owned comics by series', () => {
-    expect(summarizeOwned(['Batman #491', 'Batman #492', 'Detective Comics #659'])).toBe(
-      'Batman: #491, #492\nDetective Comics: #659'
-    );
   });
 });
 

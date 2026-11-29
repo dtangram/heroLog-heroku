@@ -1,0 +1,22 @@
+/* Written to outrank each form's own "form p" rules */
+form p.fieldError[role="alert"] {
+  color: #770422;
+  font-family: "Lato", Arial, sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0.4rem 0 1.2rem;
+  text-align: left;
+}
+
+form p.formError[role="alert"] {
+  background: #770422;
+  border-radius: 7px;
+  color: #FFF;
+  font-family: "Lato", Arial, sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.4;
+  margin: 0 0 1.6rem;
+  padding: 0.8rem 1.2rem;
+  text-align: center;
+}

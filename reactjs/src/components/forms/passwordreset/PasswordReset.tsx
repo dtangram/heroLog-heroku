@@ -3,17 +3,19 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import API from '../../../API';
 import { parseResetReply } from '../../../store/entities';
 import { apiErrorText } from '../../../store/helpers/apiCall';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import styles from './styles.module.css';
 import { ContainerProps } from './container';
 import { passwordProblem } from '../../../utils/password';
 import { MIN_PASSWORD_LENGTH, PASSWORD_RULE } from '../../../constants/forms';
 
-interface FormErrorsState {
+type FormErrorsState = {
   password: string;
+  /** Shown under Confirm Password */
   confirmed?: string;
+  /** About the link or the save, shown above the fields */
   general?: string;
-}
+};
 
 
 const PasswordReset: React.FC<ContainerProps> = () => {
@@ -77,7 +79,7 @@ const PasswordReset: React.FC<ContainerProps> = () => {
     }
     
     // Clear errors when typing
-    setFormErrors(prev => ({ ...prev, [name]: '', general: '' }));
+    setFormErrors(prev => ({ ...prev, [name === 'passwordConfirm' ? 'confirmed' : 'password']: '', general: '' }));
   };
 
   const validateFields = (): boolean => {
@@ -162,8 +164,8 @@ const PasswordReset: React.FC<ContainerProps> = () => {
         )}
 
         {linkStatus === 'valid' && (
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
+          <form method="POST" onSubmit={handleSubmit} noValidate>
+            <FormError message={formErrors.general} />
             
             <fieldset>
               <label htmlFor="password">
@@ -179,12 +181,14 @@ const PasswordReset: React.FC<ContainerProps> = () => {
                   required
                   disabled={isLoading}
                   autoComplete="new-password"
-                  aria-describedby="resetPasswordRule"
+                  aria-invalid={Boolean(formErrors.password) || undefined}
+                  aria-describedby={formErrors.password ? 'resetPasswordRule password-error' : 'resetPasswordRule'}
                 />
                 <span id="resetPasswordRule" className={styles.hint}>
                   {PASSWORD_RULE}
                 </span>
               </label>
+              <FieldError field="password" errors={formErrors} />
             </fieldset>
             
             <fieldset>
@@ -192,6 +196,7 @@ const PasswordReset: React.FC<ContainerProps> = () => {
                 Confirm Password
                 <input
                   id="passwordConfirm"
+                  {...errorProps('confirmed', formErrors)}
                   className={styles.inputBorder}
                   type="password"
                   name="passwordConfirm"
@@ -202,6 +207,7 @@ const PasswordReset: React.FC<ContainerProps> = () => {
                   disabled={isLoading}
                 />
               </label>
+              <FieldError field="confirmed" errors={formErrors} />
             </fieldset>
             
             <input

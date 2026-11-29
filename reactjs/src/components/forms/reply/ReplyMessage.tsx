@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback, ChangeEvent, FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import { MAX_MESSAGE_LENGTH, MIN_MESSAGE_LENGTH } from '../../../constants/forms';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import styles from './styles.module.css';
 import { ContainerProps } from './container';
 
-interface FormErrorsType {
+type FormErrorsType = {
   message: string;
-}
+  /** A send that failed */
+  form?: string;
+};
 
 
 const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: ContainerProps) => {
@@ -81,7 +83,7 @@ const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: Contain
     setMessage(value);
   }, []);
 
-  const handleSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const isValid = validateMessage(message);
@@ -94,7 +96,7 @@ const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: Contain
     const replyMessage = buildReplyMessage(message, prevMessage, username);
     const currentUserId = localStorage.getItem('id') || '';
 
-    updateMessaging({
+    const outcome = await updateMessaging({
       id: messageID,
       name: username,
       email: userEmail,
@@ -105,7 +107,13 @@ const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: Contain
       userId: currentUserId,  // Fixed: added missing userId
     });
 
-    setSuccessMessage('success');
+    if (outcome && !outcome.ok) {
+      setFormErrors({ message: '', form: `Your reply wasn't sent: ${outcome.error}` });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setSuccessMessage(`Your reply about ${subjectComicBookTitle} was sent.`);
 
     window.scrollTo({
       top: 0,
@@ -142,11 +150,11 @@ const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: Contain
         </h1>
 
         <article className={styles.cbList}>
-          {hasNoErrors && successMessage === 'success' && <SuccessDisplay />}
+          {hasNoErrors && successMessage && <SuccessDisplay message={successMessage} />}
 
           <section className={styles.wrapper}>
-            <form method="POST" onSubmit={handleSubmit}>
-              <FormErrors formErrors={formErrors} />
+            <form method="POST" onSubmit={handleSubmit} noValidate>
+              <FormError message={formErrors.form} />
 
               <article>
                 <fieldset>
@@ -179,12 +187,15 @@ const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: Contain
                   <textarea
                     ref={inputRef}
                     id="message"
+                    {...errorProps('message', formErrors)}
+                    aria-label="Message"
                     name="message"
                     value={message}
                     onChange={handleInputChange}
                     rows={4}
                     placeholder="Message"
                   />
+                  <FieldError field="message" errors={formErrors} />
                 </fieldset>
               </article>
 

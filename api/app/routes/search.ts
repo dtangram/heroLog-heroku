@@ -6,6 +6,8 @@ import OpenAI from 'openai';
 import { Pool } from 'pg';
 import { z } from 'zod';
 import type { ApiResult } from '../types/api';
+import type { JsonValue } from '../types/json';
+import { readSearchResults, saveSearchResults, searchCacheKey } from '../services/searchCache';
 
 const router = express.Router();
 
@@ -190,16 +192,10 @@ export const SEARCH_RESULT_COUNT = 40;
 const SEARCH_MAX_TOKENS = 8000;
 
 /**
- * Find Missing: most comics to suggest. Higher than All Comics because a
- * storyline (Knightfall, say) can run to dozens of issues across several series.
+ * Raise when comicPrompt changes in a way that changes the answers, so lists
+ * saved with the old prompt aren't reused (services/searchCache.ts).
  */
-export const MISSING_RESULT_COUNT = 40;
-
-/** Room for 40 short results, plus any thinking the model does first */
-const MISSING_MAX_TOKENS = 8000;
-
-/** The most owned comics listed in the Find Missing request (about 12,000 tokens; well under a cent on Haiku) */
-const MISSING_OWNED_LIMIT = 3000;
+export const SEARCH_PROMPT_VERSION = 2;
 
 /** My Collection: most matches to show */
 export const COLLECTION_RESULT_LIMIT = 20;
@@ -260,12 +256,15 @@ export const parseComicList = (text: string): SuggestedComic[] => {
   if (!list.success) {
     throw new Error('Claude\'s reply was not a list of comics');
   }
-  // Items without a title can't be shown, so they're left out
-  return list.data.flatMap(item => {
+  return toSuggestedComics(list.data);
+};
+
+/** The comics in a list; items without a title can't be shown, so they're left out */
+const toSuggestedComics = (items: JsonValue[]): SuggestedComic[] =>
+  items.flatMap(item => {
     const comic = suggestedComicSchema.safeParse(item);
     return comic.success ? [comic.data] : [];
   });
-};
 
 /**
  * A comic's title in one form, so "Batman #0491" and "batman  #491" are the
@@ -278,24 +277,6 @@ export const normalizeTitle = (title: string): string =>
     .replace(/#\s*0*(\d)/g, '#$1')
     .replace(/\s+/g, ' ')
     .trim();
-
-/**
- * The owned comics, grouped by series to keep the request short:
- * "Batman: #491, #492, #497".
- */
-export const summarizeOwned = (titles: string[]): string => {
-  const series = new Map<string, string[]>();
-  for (const title of titles) {
-    const at = title.lastIndexOf(' #');
-    const name = at === -1 ? title : title.slice(0, at);
-    const issue = at === -1 ? '' : title.slice(at + 1);
-    if (!series.has(name)) series.set(name, []);
-    if (issue) series.get(name)!.push(issue);
-  }
-  return [...series.entries()]
-    .map(([name, issues]) => (issues.length ? `${name}: ${issues.join(', ')}` : name))
-    .join('\n');
-};
 
 /** How results are grouped on the page; anything unexpected counts as Related */
 export const RESULT_GROUPS = ['Main story', 'Tie-in', 'Related'] as const;
@@ -314,7 +295,7 @@ const comicTitle = (row: { cbTitle: string; comicIssue: string | null }): string
  * The collector's comics, straight from the collection, with what Search needs
  * to show and link to each one.
  */
-const getOwnedComics = async (userId: string, limit?: number): Promise<OwnedComicRow[]> => {
+const getOwnedComics = async (userId: string): Promise<OwnedComicRow[]> => {
   const result = await getHerokuDb().query<OwnedComicRow>(`
     SELECT cb.id::text AS id, cbt."cbTitle", cb."comicIssue", cb."comicBookCover",
            cbt.id::text AS "titleId", cp.id::text AS "publisherId", cp."publisherName"
@@ -322,22 +303,17 @@ const getOwnedComics = async (userId: string, limit?: number): Promise<OwnedComi
     JOIN "ComicBookTitles" cbt ON cb."comicbooktitlerelId" = cbt.id
     JOIN "CollectionPublishers" cp ON cbt."collectpubId" = cp.id
     WHERE cp."collectpubUsersId" = $1
-    ORDER BY cbt."cbTitle", cb."comicIssue"
-    ${limit ? 'LIMIT $2' : ''};
-  `, limit ? [userId, limit] : [userId]);
+    ORDER BY cbt."cbTitle", cb."comicIssue";
+  `, [userId]);
   return result.rows;
 };
 
 /** Ask Claude for comics, and log why if none come back */
-const askClaudeForComics = async (
-  q: string,
-  prompt = comicPrompt(q),
-  maxTokens = SEARCH_MAX_TOKENS
-): Promise<SuggestedComic[]> => {
+const askClaudeForComics = async (q: string): Promise<SuggestedComic[]> => {
   const message = await getAnthropic().messages.create({
     model: SEARCH_MODEL,
-    max_tokens: maxTokens,
-    messages: [{ role: 'user', content: prompt }]
+    max_tokens: SEARCH_MAX_TOKENS,
+    messages: [{ role: 'user', content: comicPrompt(q) }]
   });
 
   const text = replyText(message.content);
@@ -351,14 +327,33 @@ const askClaudeForComics = async (
   return comics;
 };
 
+/**
+ * The comics for a search, the same every time: the first list Claude gives
+ * is saved and reused, because asking again can give a different list or put
+ * an issue in a different group. All Comics and Find Missing both use it.
+ */
+const findComics = async (q: string): Promise<SuggestedComic[]> => {
+  const key = searchCacheKey(q, SEARCH_PROMPT_VERSION, SEARCH_MODEL);
+  const saved = await readSearchResults(key);
+  if (saved) {
+    const comics = toSuggestedComics(saved).map(comic => ({ ...comic, group: normalizeGroup(comic.group) }));
+    if (comics.length > 0) return comics;
+  }
+
+  const comics = await askClaudeForComics(q);
+  // An empty answer isn't kept, so the next search asks again
+  if (comics.length > 0) await saveSearchResults(key, JSON.stringify(comics));
+  return comics;
+};
+
 const comicPrompt = (q: string): string => `
 You are a comic book expert. A user is searching for: "${q}"
 
 Return ONLY a JSON array with no other text, no markdown, no backticks, no explanation.
 Just the raw JSON array starting with [ and ending with ]
 
-If the search names a storyline, event or run, list every issue in it, including tie-ins in other series,
-in publication order. Otherwise list the best matches first. Aim for ${SEARCH_RESULT_COUNT} comics;
+If the search names a storyline, event or run, list every issue in it in its official reading order,
+then its tie-ins, then related comics. Otherwise list the best matches first. Aim for ${SEARCH_RESULT_COUNT} comics;
 return fewer only if fewer comics genuinely match.
 
 Each item must have exactly these fields:
@@ -366,17 +361,18 @@ Each item must have exactly these fields:
 - description: one short sentence about tone and themes only
 - publisher: publisher name
 - year: publication year as a string
-- group: "Main story" for an issue of the storyline itself, "Tie-in" for a crossover issue in another series,
-  or "Related" for anything else (a prelude, aftermath, or a comic that simply matches the search)
+- group: exactly one of "Main story", "Tie-in" or "Related", decided by these rules:
+  - "Main story": a numbered chapter in the storyline's official reading order, whatever series it ran in.
+    A storyline that runs through several series has its main story in all of them: every chapter of
+    Knightfall in Batman, Detective Comics, Shadow of the Bat and Legends of the Dark Knight is "Main story".
+  - "Tie-in": an issue that crosses over with the storyline or is marked as part of it, but isn't one of
+    its numbered chapters.
+  - "Related": anything else, such as a prelude, an aftermath, or a comic that simply matches the search.
+  If the search doesn't name a storyline, event or run, every comic is "Related".
 
 Example of exact format to return:
-[{"title": "Batman #497", "description": "A dark psychological thriller.", "publisher": "DC Comics", "year": "1993"}]`;
+[{"title": "Batman #497", "description": "A dark psychological thriller.", "publisher": "DC Comics", "year": "1993", "group": "Main story"}]`;
 
-/**
- * Find Missing: Claude is told what the collector owns, so every suggestion
- * is one they're missing. Asking for the whole storyline in publication order
- * gives much the same list each time, instead of a different handful.
- */
 /**
  * Find Missing: keeps the comics the collector doesn't own (each once), and
  * counts the owned ones by group instead of showing them.
@@ -400,31 +396,6 @@ export const splitMissing = (suggestions: SuggestedComic[], owned: Set<string>) 
   return { results, ownedCounts };
 };
 
-const missingPrompt = (q: string, owned: string): string => `
-You are a comic book expert. A collector is searching for: "${q}"
-
-These are the comics they already own:
-${owned || '(none yet)'}
-
-List the comics that match the search which they do NOT own. If the search names a storyline, event or run,
-list every issue in it that they are missing, including tie-ins in other series, in publication order.
-Otherwise list the best matches first. For a storyline, event or run, also list the issues of it that they
-already own (same fields), so the app can tell them which parts they have complete; the app removes those
-before showing the results.
-
-Return ONLY a JSON array with no other text, no markdown, no backticks, no explanation.
-Just the raw JSON array starting with [ and ending with ]
-
-Each item must have exactly these fields:
-- title: series name and issue number, written like "Batman #497"
-- description: one short sentence about tone and themes only
-- publisher: publisher name
-- year: publication year as a string
-- group: "Main story" for an issue of the storyline itself, "Tie-in" for a crossover issue in another series,
-  or "Related" for anything else (a prelude, aftermath, or a comic that simply matches the search)
-
-Aim for ${MISSING_RESULT_COUNT} comics they're missing, plus any they own; return fewer only if fewer that they're missing genuinely match. Example of exact format to return:
-[{"title": "Detective Comics #659", "description": "A gritty street-level tie-in.", "publisher": "DC Comics", "year": "1993"}]`;
 
 // ============================================================================
 // BACKGROUND ENRICHMENT PROCESSOR
@@ -786,7 +757,7 @@ router.get('/search-all', async (req: AuthRequest, res: Response<SearchReply>) =
   try {
     // Asked at the same time as Claude, so marking owned comics adds no wait
     const [comics, ownedComics] = await Promise.all([
-      askClaudeForComics(q),
+      findComics(q),
       userId ? getOwnedComics(userId) : Promise.resolve([]),
     ]);
     const owned = new Set(ownedComics.map(comic => normalizeTitle(comicTitle(comic))));
@@ -813,10 +784,9 @@ router.get('/search-missing/:userId', ownsParam('userId'), async (req: AuthReque
   try {
     // From the collection itself, so a comic counts as owned even before it's
     // ready for My Collection search
-    const ownedTitles = [...new Set((await getOwnedComics(userId, MISSING_OWNED_LIMIT)).map(comicTitle))];
-    const owned = new Set(ownedTitles.map(normalizeTitle));
-
-    const suggestions = await askClaudeForComics(q, missingPrompt(q, summarizeOwned(ownedTitles)), MISSING_MAX_TOKENS);
+    // The same list as All Comics, so both show the same comics in the same groups
+    const [suggestions, ownedComics] = await Promise.all([findComics(q), getOwnedComics(userId)]);
+    const owned = new Set(ownedComics.map(comic => normalizeTitle(comicTitle(comic))));
 
     const { results, ownedCounts } = splitMissing(suggestions, owned);
 

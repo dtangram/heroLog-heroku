@@ -72,7 +72,7 @@ describe('Add a Publisher', () => {
     fireEvent.change(nameField(), { target: { value: 'Image Comics' } });
     fireEvent.click(screen.getByRole('button', { name: 'SUBMIT' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Image Comics was added. Next, add a title to it');
+    expect(await screen.findByRole('status')).toHaveTextContent('Image Comics was added. Next, add a title to it');
     expect(actions.createPublisher).toHaveBeenCalledWith({ publisherName: 'Image Comics' });
     expect(nameField()).toHaveValue('');
 
@@ -90,6 +90,8 @@ describe('Add a Publisher', () => {
     fireEvent.click(screen.getByRole('button', { name: 'SUBMIT' }));
 
     expect(await screen.findByText("Couldn't save DC Comics: Publisher already exists")).toBeInTheDocument();
+    // Read with the field it's about
+    expect(nameField()).toHaveAccessibleDescription("Couldn't save DC Comics: Publisher already exists");
     expect(screen.queryByText(/awesome/i)).not.toBeInTheDocument();
     expect(nameField()).toHaveValue('DC Comics');
 
@@ -121,7 +123,7 @@ describe('Edit a publisher', () => {
     fireEvent.change(nameField(), { target: { value: 'Marvel Comics' } });
     fireEvent.click(screen.getByRole('button', { name: 'SUBMIT' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Saved your changes to Marvel Comics.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved your changes to Marvel Comics.');
     expect(actions.updatePublisher).toHaveBeenCalledWith({ id: 'pub-marvel', publisherName: 'Marvel Comics' });
   });
 });

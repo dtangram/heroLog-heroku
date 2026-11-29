@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError } from '../fieldError';
 import { REDIRECT_DELAY } from '../../../constants/forms';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
@@ -10,9 +10,9 @@ import styles from './styles.module.css';
 import Breadcrumbs from '../../breadcrumbs';
 import { usePageTitle } from '../../documentTitle';
 
-interface FormErrorsState {
+type FormErrorsState = {
   publisherName: string;
-}
+};
 
 /** How long the success message shows before going back to the dashboard. */
 
@@ -123,9 +123,7 @@ const CreatePublisher = ({
         {showSuccess && <SuccessDisplay message={successMessage} />}
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
-
+          <form method="POST" onSubmit={handleSubmit} noValidate>
             {!id && (
               <p className={styles.intro}>
                 Your collection is organized by publisher, then title, then issue.
@@ -139,6 +137,7 @@ const CreatePublisher = ({
                 <input
                   ref={inputRef}
                   id="publisherName"
+                  {...errorProps('publisherName', formErrors)}
                   className={styles.inputBorder}
                   type="text"
                   name="publisherName"
@@ -147,6 +146,7 @@ const CreatePublisher = ({
                   required
                 />
               </label>
+              <FieldError field="publisherName" errors={formErrors} />
             </fieldset>
 
             <article>

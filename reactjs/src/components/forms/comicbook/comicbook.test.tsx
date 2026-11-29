@@ -132,7 +132,7 @@ describe('ComicBook new comic: year validation', () => {
     await waitFor(() =>
       expect(actions.createComicBook).toHaveBeenCalledWith(expect.objectContaining({ year: '1994' }), { allowDuplicate: false })
     );
-    expect(screen.getByLabelText(/year/i)).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByLabelText(/year/i)).not.toHaveAttribute('aria-invalid');
   });
 
   it.each(['1850', '0001', String(currentYear + 5)])('blocks submitting year %s and explains why', year => {
