@@ -9,24 +9,7 @@ import logo from '../../img/logo.png';
 import type { ConnectorProps } from './container';
 import { getAnonymousUserId } from '../../utils/anonymousUser';
 import { showAlert, showConfirm } from '../dialog';
-
-interface WishListItem {
-  id: string;
-  comicBookTitle: string;
-  comicIssue: string;
-  comicBookVolume: string;
-  comicBookYear: string;
-  comicBookPublisher: string;
-  type: string;
-  comicBookCover: string;
-  userId: string;
-}
-
-interface WishListData {
-  allIds: string[];
-  byId: Record<string, { data: WishListItem }>;
-  isLoading: boolean;
-}
+import type { WishlistComic } from '../../store/entities';
 
 const WishList = ({
   fetchWishlists,
@@ -88,9 +71,11 @@ const WishList = ({
 
   // Transform ids into array of wish list objects
   // Grouped by title, then in issue order
-  const currentWishlists = (allIds
-    .map(id => byId[id]?.data)
-    .filter(Boolean) as WishListItem[])
+  const currentWishlists = allIds
+    .flatMap((id): WishlistComic[] => {
+      const comic = byId[id]?.data;
+      return comic ? [comic] : [];
+    })
     .sort((a, b) =>
       (a.comicBookTitle || '').localeCompare(b.comicBookTitle || '') ||
       (Number(a.comicIssue) || 0) - (Number(b.comicIssue) || 0)
@@ -200,13 +185,13 @@ const WishList = ({
           }) => (
             <ComicCard
               key={id}
-              title={comicBookTitle}
+              title={comicBookTitle ?? ''}
               issue={comicIssue}
               cover={comicBookCover}
               meta={[comicBookPublisher, comicBookVolume ? `Vol. ${comicBookVolume}` : null, comicBookYear]}
               type={type}
               editUrl={`/forms/wishListform/edit/${id}`}
-              onDelete={() => handleDelete(id, comicIssue ? `${comicBookTitle} #${comicIssue}` : comicBookTitle)}
+              onDelete={() => handleDelete(id, comicIssue ? `${comicBookTitle ?? ''} #${comicIssue}` : comicBookTitle ?? '')}
             />
           ))}
         </ComicCardGrid>

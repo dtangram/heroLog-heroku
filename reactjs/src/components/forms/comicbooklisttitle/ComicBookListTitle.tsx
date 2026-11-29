@@ -21,8 +21,6 @@ interface FormErrorsState extends Partial<Record<string, string>> {
   cbTitle?: string;
 }
 
-type TitleRecord = ContainerProps['titlesById'][string];
-
 const INITIAL_FORM_STATE: FormState = { cbTitle: '' };
 
 const ComicBookListTitle = ({
@@ -32,23 +30,24 @@ const ComicBookListTitle = ({
   updateComicBookTitle,
 }: ContainerProps) => {
   const navigate = useNavigate();
-  const { id, pubId, publisherName } = useParams<{ id?: string; pubId?: string; publisherName?: string }>();
+  const { id, pubId, publisherName } = useParams();
   const isEditMode = !!id;
   const inputRef = useRef<HTMLInputElement>(null);
   const userId = localStorage.getItem('id') || getAnonymousUserId();
   const listUrl = `/dashboard/${userId}/${pubId}/${publisherName}/comicbooklist`;
 
   const { formState, setFormState, formErrors, setFormErrors, handleInputChange } =
-    useFormFields<FormState, FormErrorsState>(INITIAL_FORM_STATE);
+    useFormFields(INITIAL_FORM_STATE);
   const { cbTitle } = formState;
 
   // Load the title being edited (the one whose id is in the URL) and fill the form
-  useEditRecord<TitleRecord>({
+  const title = id ? titlesById[id] : undefined;
+  useEditRecord({
     id,
-    record: id ? titlesById[id] : undefined,
+    record: title,
     fetchRecord: fetchComicBookTitle,
     inputRef,
-    toFormState: title => setFormState({ cbTitle: title.cbTitle || '' }),
+    toFormState: () => title && setFormState({ cbTitle: title.cbTitle || '' }),
   });
 
   const validateFields = (): boolean => {

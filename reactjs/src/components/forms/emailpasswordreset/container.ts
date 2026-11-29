@@ -1,19 +1,11 @@
 import { connect, ConnectedProps } from 'react-redux';
 import { emailPasswordResetUser } from '../../../store/emailpasswordreset/actions';
 
-interface EmailPasswordReset {
-  email?: string;
-}
+import type { RootState } from '../../../store';
 
-interface RootState {
-  emailpasswordreset?: EmailPasswordReset;
-}
-
-const mapStateToProps = (state: RootState) => {
-  const emailpasswordreset: EmailPasswordReset = state.emailpasswordreset || {};
-  
-  return { emailpasswordreset };
-};
+const mapStateToProps = (state: RootState) => ({
+  emailpasswordreset: state.emailpasswordresets,
+});
 
 const mapDispatchToProps = {
   emailPasswordResetUser,

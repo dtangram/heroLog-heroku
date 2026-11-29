@@ -1,13 +1,9 @@
 import { connect } from 'react-redux';
-import { RootState } from '../../../store';
-import { fetchSale, createSale, updateSale, SaleComic } from '../../../store/sale/actions';
+import type { RootState } from '../../../store';
+import { fetchSale, createSale, updateSale } from '../../../store/sale/actions';
+import type { SaleComic } from '../../../store/entities';
 import SaleForm from './SaleForm';
 
-/**
- * Every loaded sale comic, keyed by its id. The form picks the one whose
- * :id is in the URL; on the "Add New" page there's no id, so it starts empty.
- * (Previously this returned the most recently loaded sale, so Add New opened with the last sale's details.)
- */
 export const mapStateToProps = (state: RootState) => {
   const salesById: Record<string, SaleComic> = {};
 

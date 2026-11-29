@@ -1,4 +1,5 @@
-import API from '../../API';
+import API, { ApiReply } from '../../API';
+import type { JsonValue } from '../../types/json';
 import {
   REQ_PASSWORDRESET_PENDING,
   REQ_PASSWORDRESET_SUCCESS,
@@ -7,20 +8,10 @@ import {
   UPDATE_PASSWORDRESET_SUCCESS,
   UPDATE_PASSWORDRESET_ERROR,
 } from '../actionTypes';
+import { apiCall, APIThunk } from '../helpers/apiCall';
 
-interface PasswordResetData {
-  id: string;
-  token: string;
-  email: string;
-  expiresAt: string;
-  isValid: boolean;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: PasswordResetData }>;
-  payload: { token: string; newPassword?: string };
-}
+/** These replies carry their message at the top, so the whole reply is kept */
+const wholeReply = (reply: ApiReply): JsonValue => reply;
 
 const isValidToken = (token: string): boolean => {
   // Token should be a non-empty string with reasonable length
@@ -33,28 +24,29 @@ const isValidPassword = (password: string): boolean => {
   return password?.length >= 8;
 };
 
-export const passwordResetUser = (token: string): APIAction => {
+export const passwordResetUser = (token: string): APIThunk => {
   const trimmedToken = token?.trim();
  
   if (!trimmedToken || !isValidToken(trimmedToken)) {
     throw new Error('Invalid password reset token');
   }
 
-  return {
+  return apiCall({
     types: [
       REQ_PASSWORDRESET_PENDING,
       REQ_PASSWORDRESET_SUCCESS,
       REQ_PASSWORDRESET_ERROR,
     ],
     callAPI: () => API.get(`/passwordreset/${trimmedToken}`),
+    transformResponse: wholeReply,
     payload: { token: trimmedToken },
-  };
+  });
 };
 
 export const updatePasswordResetUser = (
   token: string,
   newPassword?: string
-): APIAction => {
+): APIThunk => {
   const trimmedToken = token?.trim();
  
   if (!trimmedToken || !isValidToken(trimmedToken)) {
@@ -65,7 +57,7 @@ export const updatePasswordResetUser = (
     throw new Error('Password must be at least 8 characters long');
   }
 
-  return {
+  return apiCall({
     types: [
       UPDATE_PASSWORDRESET_PENDING,
       UPDATE_PASSWORDRESET_SUCCESS,
@@ -74,11 +66,10 @@ export const updatePasswordResetUser = (
     callAPI: () => API.put(`/passwordreset/${trimmedToken}`, {
       ...(newPassword && { newPassword }),
     }),
-    payload: {
-      token: trimmedToken,
-      ...(newPassword && { newPassword }),
-    },
-  };
+    transformResponse: wholeReply,
+    // The new password is sent to the API but never kept in the store
+    payload: { token: trimmedToken },
+  });
 };
 
 export default passwordResetUser;

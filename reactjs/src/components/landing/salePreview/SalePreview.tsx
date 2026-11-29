@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { z } from 'zod';
+import { jsonValueSchema } from '../../../types/json';
 import { Link as RRLink } from 'react-router-dom';
 import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
 import API from '../../../API';
@@ -23,6 +25,36 @@ export interface PreviewListing {
   comicCondition?: string | null;
 }
 
+const textOrNumber = z.union([z.string(), z.number()]).nullish();
+
+const previewListingSchema = z.object({
+  id: z.string(),
+  // A listing saved without a title still shows, as before
+  comicBookTitle: z.string().nullish().transform(title => title ?? ''),
+  comicIssue: z.union([z.string(), z.number()]).nullish().transform(issue => issue ?? null),
+  comicBookVolume: textOrNumber,
+  comicBookYear: textOrNumber,
+  comicBookPublisher: z.string().nullish(),
+  comicBookCover: z.string().nullish(),
+  type: z.string().nullish(),
+  price: textOrNumber,
+  comicCondition: z.string().nullish(),
+});
+
+/** The reply's listings; any that don't look like a listing are left out */
+const previewReplySchema = z.object({
+  data: z.array(jsonValueSchema),
+});
+
+const readListings = (body: object): PreviewListing[] => {
+  const reply = previewReplySchema.safeParse(body);
+  if (!reply.success) return [];
+  return reply.data.data.flatMap(item => {
+    const listing = previewListingSchema.safeParse(item);
+    return listing.success ? [listing.data] : [];
+  });
+};
+
 type Status = 'loading' | 'ready' | 'error';
 
 /**
@@ -34,8 +66,7 @@ export const fetchSalePreview = async (): Promise<PreviewListing[]> => {
     params: { limit: SALE_PREVIEW_SIZE },
     timeout: 15000,
   });
-  const listings = response?.data?.data;
-  return Array.isArray(listings) ? listings : [];
+  return readListings(response.data);
 };
 
 /** Placeholder cards while the listings load */

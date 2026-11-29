@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
-import { useParams } from 'react-router-dom';
 import FormErrors from '../../../formErrors';
 import { EMAIL_REGEX } from '../../../constants/forms';
 import SuccessDisplay from '../success';
@@ -13,10 +12,8 @@ interface FormErrorsState {
 
 
 const EmailPasswordReset = ({
-  emailpasswordreset,
   emailPasswordResetUser,  // Fixed: correct casing
 }: ContainerProps) => {
-  const { id } = useParams<{ id?: string }>();
  
   const [email, setEmail] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -27,18 +24,8 @@ const EmailPasswordReset = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (id) {
-      emailPasswordResetUser({ email: '' });  // Fixed: pass required param
-    }
-   
     inputRef.current?.focus();
-  }, [id, emailPasswordResetUser]);
-
-  useEffect(() => {
-    if (emailpasswordreset?.email) {
-      setEmail(emailpasswordreset.email);
-    }
-  }, [emailpasswordreset]);
+  }, []);
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { value } = event.target;

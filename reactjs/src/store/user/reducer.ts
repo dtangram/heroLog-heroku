@@ -1,46 +1,21 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_USER_PROFILE_PENDING,
   REQ_USER_PROFILE_SUCCESS,
   REQ_USER_PROFILE_ERROR,
   REQ_USER_LOGOUT,
 } from '../actionTypes';
-
-// ============================================================================
-// TYPES
-// ============================================================================
-
-interface UserProfile {
-  id: string;
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  type: string;
-  profilePic: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+import { parseUser, User } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { StoreAction } from '../helpers/types';
 
 export interface UserState {
-  data: UserProfile | null;
+  data: User | null;
   isLoading: boolean;
   error: string | null;
   loadedAt: number;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    id?: string;
-  };
-  data?: UserProfile;
-  err?: string;
-}
-
-// ============================================================================
-// CONSTANTS
-// ============================================================================
+type Handler = (state: UserState, action: StoreAction) => UserState;
 
 const INITIAL_STATE: UserState = {
   data: null,
@@ -49,17 +24,13 @@ const INITIAL_STATE: UserState = {
   loadedAt: 0,
 };
 
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
-
 const createLoadingState = (state: UserState): UserState => ({
   ...state,
   isLoading: true,
   error: null,
 });
 
-const createSuccessState = (state: UserState, data: UserProfile): UserState => ({
+const createSuccessState = (state: UserState, data: User): UserState => ({
   ...state,
   data,
   isLoading: false,
@@ -73,7 +44,7 @@ const createErrorState = (state: UserState, errorMessage: string): UserState => 
   error: errorMessage,
 });
 
-const isValidUserProfile = (data: UserProfile | null | undefined): data is UserProfile => {
+const isValidUserProfile = (data: User | null): data is User => {
   if (!data) return false;
   
   return Boolean(
@@ -86,60 +57,43 @@ const isValidUserProfile = (data: UserProfile | null | undefined): data is UserP
   );
 };
 
-// ============================================================================
-// REDUCER HANDLERS
-// ============================================================================
+const handleUserProfilePending = (state: UserState): UserState => createLoadingState(state);
 
-const handleUserProfilePending = (state: object, _action: object): object => {
-  const typedState = state as UserState;
-  return createLoadingState(typedState);
-};
+const handleUserProfileSuccess = (state: UserState, action: StoreAction): UserState => {
+  const user = parseUser(action.data);
 
-const handleUserProfileSuccess = (state: object, action: object): object => {
-  console.log('🎯 USER PROFILE SUCCESS:', action);  // ✅ Add this
-  const typedState = state as UserState;
-  const typedAction = action as Action;
-  
-  if (!isValidUserProfile(typedAction.data)) {
-    console.log('❌ Invalid user data:', typedAction.data);  // ✅ Add this
-    return createErrorState(typedState, 'Invalid user profile data received');
+  if (!isValidUserProfile(user)) {
+    return createErrorState(state, 'Invalid user profile data received');
   }
 
-  console.log('✅ Valid user data:', typedAction.data);  // ✅ Add this
-  return createSuccessState(typedState, typedAction.data);
+  return createSuccessState(state, user);
 };
 
-const handleUserProfileError = (state: object, action: object): object => {
-  const typedState = state as UserState;
-  const typedAction = action as Action;
-  
-  // Defensive: Provide meaningful error message
-  const errorMessage = typedAction.err || 'Failed to load user profile';
-  
-  return createErrorState(typedState, errorMessage);
-};
+const handleUserProfileError = (state: UserState, action: StoreAction): UserState =>
+  createErrorState(state, errorText(action.err, 'Failed to load user profile'));
 
-const handleUserLogout = (_state: object, _action: object): object => {
+const handleUserLogout = (): UserState => {
   // Defensive: Always return fresh initial state on logout
   return { ...INITIAL_STATE };
 };
 
-// ============================================================================
-// REDUCER
-// ============================================================================
-
-const reducer = createReducer(INITIAL_STATE, {
+const handlers: Record<string, Handler> = {
   [REQ_USER_PROFILE_PENDING]: handleUserProfilePending,
   [REQ_USER_PROFILE_SUCCESS]: handleUserProfileSuccess,
   [REQ_USER_PROFILE_ERROR]: handleUserProfileError,
   [REQ_USER_LOGOUT]: handleUserLogout,
-});
+};
 
-// ============================================================================
-// EXPORTS
-// ============================================================================
+/** The signed-in person's profile */
+const reducer = (state: UserState = INITIAL_STATE, action: StoreAction): UserState => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
 
-export default reducer as (
-  state: UserState | undefined,
-  action: Action
-) => UserState;
+export default reducer;

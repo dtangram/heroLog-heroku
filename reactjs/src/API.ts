@@ -1,4 +1,6 @@
-import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import { JsonObject, jsonObjectSchema } from './types/json';
+import { z } from 'zod';
 import { ANONYMOUS_ID_KEY, GUEST_TOKEN_KEY } from './constants/storage';
 
 /**
@@ -36,9 +38,10 @@ const getServerURL = (): string => {
 export const API_URL = `${getServerURL().replace(/\/+$/, '')}/api`;
 
 /**
- * Axios instance with custom configuration
+ * Axios instance with custom configuration. The rest of the app uses API
+ * (below), which hands back each reply's JSON body.
  */
-const API: AxiosInstance = axios.create({
+const http: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 15000, // 15 second timeout
   headers: {
@@ -60,21 +63,27 @@ let guestSessionRequest: Promise<string | null> | null = null;
  * collection: we send the anonymous ID their browser already has.
  * Several requests at once share one session request.
  */
+/** What /auth/guest replies with: the guest's id and session token */
+const guestReplySchema = z.object({
+  data: z.object({ id: z.string().min(1), token: z.string().min(1) }),
+});
+
 export const ensureGuestSession = (): Promise<string | null> => {
   const existing = localStorage.getItem(GUEST_TOKEN_KEY);
   if (existing) return Promise.resolve(existing);
 
   if (!guestSessionRequest) {
     guestSessionRequest = axios
-      .post(`${API.defaults.baseURL ?? ''}/auth/guest`, {
+      .post(`${http.defaults.baseURL ?? ''}/auth/guest`, {
         anonymousId: localStorage.getItem(ANONYMOUS_ID_KEY),
       })
       .then(response => {
-        const { id, token } = response?.data?.data ?? {};
-        if (!id || !token) return null;
+        const reply = guestReplySchema.safeParse(response.data);
+        if (!reply.success) return null;
+        const { id, token } = reply.data.data;
         localStorage.setItem(ANONYMOUS_ID_KEY, id);
         localStorage.setItem(GUEST_TOKEN_KEY, token);
-        return token as string;
+        return token;
       })
       .catch(error => {
         console.error('Could not start a guest session:', error);
@@ -98,16 +107,14 @@ export const sessionHeaders = async (): Promise<Record<string, string>> => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-const isAuthCall = (url = '') => /^\/?auth\//.test(url.replace(API.defaults.baseURL ?? '', ''));
+const isAuthCall = (url = '') => /^\/?auth\//.test(url.replace(http.defaults.baseURL ?? '', ''));
 
 /**
  * Response interceptor
- * Extracts data from successful responses and handles errors
+ * Handles errors (successful replies are read by API, below)
  */
-API.interceptors.response.use(
-  (response: AxiosResponse): any => {
-    return response?.data || {};
-  },
+http.interceptors.response.use(
+  (response: AxiosResponse): AxiosResponse => response,
   (error: AxiosError) => {
     // A signed-in session that expired: sign out here too, then sign in again
     if (
@@ -141,7 +148,7 @@ API.interceptors.response.use(
  * Request interceptor
  * Adds authentication token to requests if available
  */
-API.interceptors.request.use(
+http.interceptors.request.use(
   async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
     // Signed in: the account's token. Otherwise a guest token, except for
     // /auth/ calls (signing in, starting a guest session) which don't need one.
@@ -167,7 +174,34 @@ API.interceptors.request.use(
 
 // Log the current API base URL in development
 if (process.env.NODE_ENV === 'development') {
-  console.log('API Base URL:', API.defaults.baseURL);
+  console.log('API Base URL:', http.defaults.baseURL);
 }
+
+// ============================================================================
+// THE API CLIENT
+// ============================================================================
+
+/** A reply's JSON body, e.g. { success: true, data: [...] } */
+export type ApiReply = JsonObject;
+
+/**
+ * The reply's body, checked to be a JSON object. A reply with no body (or
+ * not an object) reads as {}, as before.
+ */
+const readReply = (response: AxiosResponse): ApiReply => {
+  const body = jsonObjectSchema.safeParse(response.data);
+  return body.success ? body.data : {};
+};
+
+/** Calls to the Hero-Log API. Each resolves to the reply's JSON body. */
+const API = {
+  get: (url: string, config?: AxiosRequestConfig): Promise<ApiReply> => http.get(url, config).then(readReply),
+  post: (url: string, body?: object, config?: AxiosRequestConfig): Promise<ApiReply> =>
+    http.post(url, body, config).then(readReply),
+  put: (url: string, body?: object, config?: AxiosRequestConfig): Promise<ApiReply> =>
+    http.put(url, body, config).then(readReply),
+  delete: (url: string, config?: AxiosRequestConfig): Promise<ApiReply> => http.delete(url, config).then(readReply),
+  defaults: http.defaults,
+};
 
 export default API;

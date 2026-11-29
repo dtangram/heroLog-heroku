@@ -1,4 +1,3 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_WISHLIST_COMICS_PENDING,
   REQ_WISHLIST_COMICS_SUCCESS,
@@ -17,47 +16,38 @@ import {
   DELETE_WISHLIST_COMIC_ERROR,
 } from '../actionTypes';
 
-interface WishlistComic {
-  id: string;
-  comicBookTitle: string;
-  comicIssue: string;
-  comicBookVolume: string;
-  comicBookYear: string;
-  comicBookPublisher: string;
-  comicBookCover: string;
-  type: string;
-  userId: string;
-}
+import { parseWishlist, parseWishlistComic, WishlistComic } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
 
-interface WishlistComicState {
+interface WishlistComicState extends RequestStatus {
   data: WishlistComic;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
 }
 
-interface WishlistsState {
+export interface WishlistsState extends RequestStatus {
   byId: Record<string, WishlistComicState>;
   allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
 }
 
+/** Each person's wish list, by user id */
 export interface State {
   [userId: string]: WishlistsState;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    userId?: string;
-    id?: string;
-    wishlist?: WishlistComic;
-  };
-  data?: WishlistComic | WishlistComic[];
-  err?: string;
-}
+/** A wish list comic with nothing filled in yet, until the API replies */
+const emptyWishlistComic = (id: string, wishUsersId: string): WishlistComic => ({
+  id,
+  comicBookTitle: null,
+  comicIssue: null,
+  comicBookVolume: null,
+  comicBookYear: null,
+  comicBookPublisher: null,
+  comicBookCover: null,
+  type: '',
+  wishUsersId,
+});
+
+type Handler = (state: State, action: StoreAction) => State;
 
 const initialUserState: WishlistsState = {
   byId: {},
@@ -116,17 +106,15 @@ const updateWishlistComicInState = (
 };
 
 // Fetch all wishlists for a user - PENDING
-const wishlistsPending = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
+const wishlistsPending = (state: State, action: StoreAction): State => {
+  const { userId = '' } = action.payload || {};
   
-  if (!userId) return typedState;
+  if (!userId) return state;
   
-  const userState = getUserState(typedState, userId);
+  const userState = getUserState(state, userId);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       isLoading: true,
@@ -136,21 +124,19 @@ const wishlistsPending = (state: object, action: object): object => {
 };
 
 // Fetch all wishlists for a user - SUCCESS
-const wishlistsSuccess = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
+const wishlistsSuccess = (state: State, action: StoreAction): State => {
+  const { userId = '' } = action.payload || {};
   
-  if (!userId) return typedState;
+  if (!userId) return state;
   
-  const wishlists = Array.isArray(typedAction.data) ? typedAction.data : [];
-  const userState = getUserState(typedState, userId);
+  const wishlists = parseWishlist(action.data);
+  const userState = getUserState(state, userId);
   const now = Date.now();
 
-  const newById = wishlists.reduce((acc, wishlist) => ({
-    ...acc,
-    [wishlist.id]: createWishlistComicState(wishlist),
-  }), userState.byId);
+  const newById = {
+    ...userState.byId,
+    ...Object.fromEntries(wishlists.map(wishlist => [wishlist.id, createWishlistComicState(wishlist)])),
+  };
 
   const newAllIds = Array.from(new Set([
     ...userState.allIds,
@@ -158,7 +144,7 @@ const wishlistsSuccess = (state: object, action: object): object => {
   ]));
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       byId: newById,
       allIds: newAllIds,
@@ -170,51 +156,37 @@ const wishlistsSuccess = (state: object, action: object): object => {
 };
 
 // Fetch all wishlists for a user - ERROR
-const wishlistsError = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
+const wishlistsError = (state: State, action: StoreAction): State => {
+  const { userId = '' } = action.payload || {};
   
-  if (!userId) return typedState;
+  if (!userId) return state;
   
-  const userState = getUserState(typedState, userId);
+  const userState = getUserState(state, userId);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       isLoading: false,
-      error: typedAction.err || 'Unknown error',
+      error: errorText(action.err),
     },
   };
 };
 
 // Fetch/Create/Update single wishlist - PENDING
-const wishlistPending = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '', wishlist } = typedAction.payload || {};
+const wishlistPending = (state: State, action: StoreAction): State => {
+  const { id = '', wishlist, userId: owner } = action.payload || {};
   
-  const userId = wishlist?.userId || findUserIdByWishlistId(typedState, id);
+  const userId = owner || findUserIdByWishlistId(state, id);
 
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = getUserState(typedState, userId);
+  const userState = getUserState(state, userId);
   const existingWishlist = userState.byId[id];
-  const wishlistData = existingWishlist?.data || wishlist || {
-    id,
-    comicBookTitle: '',
-    comicIssue: '',
-    comicBookVolume: '',
-    comicBookYear: '',
-    comicBookPublisher: '',
-    comicBookCover: '',
-    type: '',
-    userId,
-  } as WishlistComic;
+  const wishlistData: WishlistComic = existingWishlist?.data ?? { ...emptyWishlistComic(id, userId), ...wishlist };
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: {
@@ -231,37 +203,35 @@ const wishlistPending = (state: object, action: object): object => {
 };
 
 // Fetch/Create single wishlist - SUCCESS
-const wishlistSuccess = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
-  const wishlist = typedAction.data as WishlistComic & { wishUsersId?: string };
-  // The API names the owner wishUsersId; the store files wishlists under userId.
-  // Previously anything without userId was dropped, so Edit never filled the
-  // form and the wishlist didn't show changes until the page was refreshed.
+const wishlistSuccess = (state: State, action: StoreAction): State => {
+  const { id = '' } = action.payload || {};
+  // A create replies with just the id, so the comic saved when it was sent stays
+  const wishlist = parseWishlistComic(action.data);
+  // Wish lists are filed under their owner (wishUsersId in the API)
   const userId =
-    wishlist?.userId ||
     wishlist?.wishUsersId ||
-    typedAction.payload?.wishlist?.userId ||
-    findUserIdByWishlistId(typedState, id) ||
+    action.payload?.userId ||
+    findUserIdByWishlistId(state, id) ||
     '';
 
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = getUserState(typedState, userId);
-  const existingData = userState.byId[id]?.data || {};
+  const userState = getUserState(state, userId);
+  const saved = wishlist ?? userState.byId[id]?.data;
+
+  if (!saved) return state;
 
   const newAllIds = userState.allIds.includes(id)
     ? userState.allIds
     : [...userState.allIds, id];
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: {
         ...userState.byId,
-        [id]: createWishlistComicState({ ...existingData, ...wishlist, userId } as WishlistComic),
+        [id]: createWishlistComicState(saved),
       },
       allIds: newAllIds,
     },
@@ -269,25 +239,23 @@ const wishlistSuccess = (state: object, action: object): object => {
 };
 
 // Update single wishlist - SUCCESS
-const wishlistSuccessUpdate = (state: object, action: object): object =>
+const wishlistSuccessUpdate = (state: State, action: StoreAction): State =>
   wishlistSuccess(state, action);
 
 // Delete single wishlist - SUCCESS
-const wishlistSuccessDelete = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const wishlistSuccessDelete = (state: State, action: StoreAction): State => {
+  const { id = '' } = action.payload || {};
   
-  const userId = findUserIdByWishlistId(typedState, id);
+  const userId = findUserIdByWishlistId(state, id);
   
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = typedState[userId];
+  const userState = state[userId];
   const { [id]: _deleted, ...remainingById } = userState.byId;
   const newAllIds = userState.allIds.filter(wishlistId => wishlistId !== id);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: remainingById,
@@ -297,32 +265,30 @@ const wishlistSuccessDelete = (state: object, action: object): object => {
 };
 
 // Fetch/Create/Update/Delete single wishlist - ERROR
-const wishlistError = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '', wishlist } = typedAction.payload || {};
+const wishlistError = (state: State, action: StoreAction): State => {
+  const { id = '', userId: owner } = action.payload || {};
   
-  const userId = wishlist?.userId || findUserIdByWishlistId(typedState, id);
+  const userId = owner || findUserIdByWishlistId(state, id);
   
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = typedState[userId];
+  const userState = state[userId];
   
-  if (!userState?.byId?.[id]) return typedState;
+  if (!userState?.byId?.[id]) return state;
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: updateWishlistComicInState(userState.byId, id, {
         isLoading: false,
-        error: typedAction.err || 'Unknown error',
+        error: errorText(action.err),
       }),
     },
   };
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_WISHLIST_COMICS_PENDING]: wishlistsPending,
   [REQ_WISHLIST_COMICS_SUCCESS]: wishlistsSuccess,
   [REQ_WISHLIST_COMICS_ERROR]: wishlistsError,
@@ -338,6 +304,18 @@ const reducer = createReducer(initialState, {
   [DELETE_WISHLIST_COMIC_PENDING]: wishlistPending,
   [DELETE_WISHLIST_COMIC_SUCCESS]: wishlistSuccessDelete,
   [DELETE_WISHLIST_COMIC_ERROR]: wishlistError,
-});
+};
 
-export default reducer as (state: State | undefined, action: Action) => State;
+/** Wish lists, by user */
+const reducer = (state: State = initialState, action: StoreAction): State => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

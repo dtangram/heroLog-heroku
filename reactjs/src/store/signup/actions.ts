@@ -18,10 +18,11 @@ import {
   DELETE_USER_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import { apiCall, APIThunk } from '../helpers/apiCall';
+import type { RootState } from '../index';
 
-
-interface User {
-  id: string;
+/** What the sign-up and profile forms send; the password is only sent when one was typed */
+export interface SignupForm {
   firstname: string;
   lastname: string;
   username: string;
@@ -30,31 +31,7 @@ interface User {
   profilePic: string;
 }
 
-interface UserState {
-  data: User;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
 
-interface UsersState {
-  byId: Record<string, UserState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface RootState {
-  signups: UsersState;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: User | User[] }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | User | Partial<User>>;
-}
 
 const getUserId = (): string => {
   const userId = localStorage.getItem('id');
@@ -79,7 +56,7 @@ const isValidPassword = (password: string): boolean => {
   return Boolean(password && password.length >= 8);
 };
 
-const validateUser = (user: Partial<User>, isUpdate = false): void => {
+const validateUser = (user: Partial<SignupForm>, isUpdate = false): void => {
   if (!isUpdate || user.firstname !== undefined) {
     if (!user.firstname?.trim()) {
       throw new Error('First name is required');
@@ -130,10 +107,10 @@ const shouldFetchUser = (state: RootState, id: string): boolean => {
   return !isCached(userState.loadedAt);
 };
 
-export const fetchUsers = (): APIAction => {
+export const fetchUsers = (): APIThunk => {
   const userId = getUserId();
   
-  return {
+  return apiCall({
     types: [
       REQ_USERS_PENDING,
       REQ_USERS_SUCCESS,
@@ -142,15 +119,15 @@ export const fetchUsers = (): APIAction => {
     callAPI: () => API.get(`/users/signups/${userId}`),
     shouldCallAPI: (state: RootState) => shouldFetchUsers(state),
     payload: { userId },
-  };
+  });
 };
 
-export const fetchUser = (id: string): APIAction => {
+export const fetchUser = (id: string): APIThunk => {
   if (!id?.trim()) {
     throw new Error('User ID is required');
   }
 
-  return {
+  return apiCall({
     types: [
       REQ_USER_PENDING,
       REQ_USER_SUCCESS,
@@ -159,15 +136,15 @@ export const fetchUser = (id: string): APIAction => {
     callAPI: () => API.get(`/users/${id}`),
     shouldCallAPI: (state: RootState) => shouldFetchUser(state, id),
     payload: { id },
-  };
+  });
 };
 
-export const createUser = (signup: Omit<User, 'id'>): APIAction => {
+export const createUser = (signup: SignupForm): APIThunk => {
   validateUser(signup, false);
   
   const id = uuidv4();
   
-  return {
+  return apiCall({
     types: [
       ADD_USER_PENDING,
       ADD_USER_SUCCESS,
@@ -176,12 +153,19 @@ export const createUser = (signup: Omit<User, 'id'>): APIAction => {
     callAPI: () => API.post('/users/', { id, ...signup }),
     payload: { 
       id,
-      signup: { id, ...signup } as User,
+      signup: {
+        id,
+        firstname: signup.firstname,
+        lastname: signup.lastname,
+        username: signup.username,
+        email: signup.email,
+        profilePic: signup.profilePic,
+      },
     },
-  };
+  });
 };
 
-export const updateUser = (user: User): APIAction => {
+export const updateUser = (user: SignupForm & { id: string }): APIThunk => {
   validateUser(user, true);
   
   const {
@@ -195,7 +179,7 @@ export const updateUser = (user: User): APIAction => {
   } = user;
 
   // Build update payload, excluding password if not provided
-  const updatePayload: Partial<User> = {
+  const updatePayload: Partial<SignupForm> = {
     firstname: firstname?.trim(),
     lastname: lastname?.trim(),
     username: username?.trim(),
@@ -208,7 +192,7 @@ export const updateUser = (user: User): APIAction => {
     updatePayload.password = password;
   }
 
-  return {
+  return apiCall({
     types: [
       UPDATE_USER_PENDING,
       UPDATE_USER_SUCCESS,
@@ -216,15 +200,15 @@ export const updateUser = (user: User): APIAction => {
     ],
     callAPI: () => API.put(`/users/${id}`, updatePayload),
     payload: { id },
-  };
+  });
 };
 
-export const deleteUser = (id: string): APIAction => {
+export const deleteUser = (id: string): APIThunk => {
   if (!id?.trim()) {
     throw new Error('User ID is required');
   }
 
-  return {
+  return apiCall({
     types: [
       DELETE_USER_PENDING,
       DELETE_USER_SUCCESS,
@@ -232,7 +216,7 @@ export const deleteUser = (id: string): APIAction => {
     ],
     callAPI: () => API.delete(`/users/${id}`, { params: { id } }),
     payload: { id },
-  };
+  });
 };
 
 export default fetchUsers;

@@ -4,20 +4,25 @@ import { MemoryRouter } from 'react-router-dom';
 import Dashboard from './Dashboard';
 import type { ConnectorProps } from './container';
 import { showAlert, showConfirm } from '../dialog';
+import type { Publisher } from '../../store/entities';
+import { aPublisher } from '../../test-fixtures';
 
 jest.mock('../dialog', () => ({ showAlert: jest.fn(), showConfirm: jest.fn() }));
+
+/** The Dashboard's props: no user loaded, and the given publishers */
+const dashboardProps = (overrides: Partial<ConnectorProps> = {}): ConnectorProps => ({
+  fetchPublishers: jest.fn(),
+  deletePublisher: jest.fn(),
+  publishers: [],
+  isLoading: false,
+  user: null,
+  ...overrides,
+});
 
 const showDashboard = () =>
   render(
     <MemoryRouter>
-      <Dashboard
-        {...({
-          fetchPublishers: jest.fn(),
-          deletePublisher: jest.fn(),
-          publishers: [],
-          isLoading: false,
-        } as unknown as ConnectorProps)}
-      />
+      <Dashboard {...dashboardProps()} />
     </MemoryRouter>
   );
 
@@ -45,13 +50,13 @@ describe('Dashboard guest notice', () => {
   });
 });
 describe('Deleting a publisher', () => {
-  const dynamite = { id: 'pub-dynamite', publisherName: 'Dynamite', titleCount: 0, issueCount: 0 };
+  const dynamite = aPublisher({ id: 'pub-dynamite', publisherName: 'Dynamite', titleCount: 0, issueCount: 0 });
 
   const showWithPublisher = (deletePublisher: jest.Mock, fetchPublishers = jest.fn()) =>
     render(
       <MemoryRouter>
         <Dashboard
-          {...({ fetchPublishers, deletePublisher, publishers: [dynamite], isLoading: false } as unknown as ConnectorProps)}
+          {...dashboardProps({ fetchPublishers, deletePublisher, publishers: [dynamite] })}
         />
       </MemoryRouter>
     );
@@ -84,14 +89,14 @@ describe('Deleting a publisher', () => {
   });
 });
 describe('Publishers without titles', () => {
-  const dc = { id: 'p1', publisherName: 'DC', titleCount: 4, issueCount: 15 };
-  const darkHorse = { id: 'p3', publisherName: 'Dark Horse', titleCount: 0, issueCount: 0 };
+  const dc = aPublisher({ id: 'p1', publisherName: 'DC', titleCount: 4, issueCount: 15 });
+  const darkHorse = aPublisher({ id: 'p3', publisherName: 'Dark Horse', titleCount: 0, issueCount: 0 });
 
-  const showWith = (publishers: object[]) =>
+  const showWith = (publishers: Publisher[]) =>
     render(
       <MemoryRouter>
         <Dashboard
-          {...({ fetchPublishers: jest.fn(), deletePublisher: jest.fn(), publishers, isLoading: false } as unknown as ConnectorProps)}
+          {...dashboardProps({ publishers })}
         />
       </MemoryRouter>
     );

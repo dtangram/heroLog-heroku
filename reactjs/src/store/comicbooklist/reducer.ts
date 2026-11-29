@@ -1,4 +1,3 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_COMIC_BOOK_TITLES_PENDING,
   REQ_COMIC_BOOK_TITLES_SUCCESS,
@@ -17,45 +16,25 @@ import {
   DELETE_COMIC_BOOK_TITLE_ERROR,
 } from '../actionTypes';
 
-interface ComicBookTitle {
-  id: string;
-  cbTitle: string;
-  collectpubId: string;
-  issueCount?: number;
-  coverUrl?: string | null;
-  firstIssue?: number | null;
-  lastIssue?: number | null;
-}
+import { ComicBookTitle, parseTitle, parseTitles } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
 
-interface ComicBookTitleState {
+interface ComicBookTitleState extends RequestStatus {
   data: ComicBookTitle;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
 }
 
-interface ComicBookTitlesState {
+interface ComicBookTitlesState extends RequestStatus {
   byId: Record<string, ComicBookTitleState>;
   allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
 }
 
+/** Each publisher's titles, by publisher id */
 export interface State {
   [collectpubId: string]: ComicBookTitlesState;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    collectpubId?: string;
-    id?: string;
-    comicbooklist?: ComicBookTitle;
-  };
-  data?: ComicBookTitle | ComicBookTitle[];
-  err?: string;
-}
+type Handler = (state: State, action: StoreAction) => State;
 
 const initialPublisherState: ComicBookTitlesState = {
   byId: {},
@@ -116,17 +95,15 @@ const updateTitleInState = (
 };
 
 // Fetch all titles for a publisher - PENDING
-const comicbooklistsPending = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { collectpubId = '' } = typedAction.payload || {};
+const comicbooklistsPending = (state: State, action: StoreAction): State => {
+  const { collectpubId = '' } = action.payload || {};
   
-  if (!collectpubId) return typedState;
+  if (!collectpubId) return state;
   
-  const publisherState = getPublisherState(typedState, collectpubId);
+  const publisherState = getPublisherState(state, collectpubId);
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       ...publisherState,
       isLoading: true,
@@ -136,21 +113,19 @@ const comicbooklistsPending = (state: object, action: object): object => {
 };
 
 // Fetch all titles for a publisher - SUCCESS
-const comicbooklistsSuccess = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { collectpubId = '' } = typedAction.payload || {};
+const comicbooklistsSuccess = (state: State, action: StoreAction): State => {
+  const { collectpubId = '' } = action.payload || {};
   
-  if (!collectpubId) return typedState;
+  if (!collectpubId) return state;
   
-  const titles = Array.isArray(typedAction.data) ? typedAction.data : [];
-  const publisherState = getPublisherState(typedState, collectpubId);
+  const titles = parseTitles(action.data);
+  const publisherState = getPublisherState(state, collectpubId);
   const now = Date.now();
 
-  const newById = titles.reduce((acc, title) => ({
-    ...acc,
-    [title.id]: createTitleState(title),
-  }), publisherState.byId);
+  const newById = {
+    ...publisherState.byId,
+    ...Object.fromEntries(titles.map(title => [title.id, createTitleState(title)])),
+  };
 
   const newAllIds = Array.from(new Set([
     ...publisherState.allIds,
@@ -158,7 +133,7 @@ const comicbooklistsSuccess = (state: object, action: object): object => {
   ]));
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       byId: newById,
       allIds: newAllIds,
@@ -170,45 +145,41 @@ const comicbooklistsSuccess = (state: object, action: object): object => {
 };
 
 // Fetch all titles for a publisher - ERROR
-const comicbooklistsError = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { collectpubId = '' } = typedAction.payload || {};
+const comicbooklistsError = (state: State, action: StoreAction): State => {
+  const { collectpubId = '' } = action.payload || {};
   
-  if (!collectpubId) return typedState;
+  if (!collectpubId) return state;
   
-  const publisherState = getPublisherState(typedState, collectpubId);
+  const publisherState = getPublisherState(state, collectpubId);
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       ...publisherState,
       isLoading: false,
-      error: typedAction.err || 'Unknown error',
+      error: errorText(action.err),
     },
   };
 };
 
 // Fetch/Create/Update single title - PENDING
-const comicbooklistPending = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '', comicbooklist } = typedAction.payload || {};
+const comicbooklistPending = (state: State, action: StoreAction): State => {
+  const { id = '', comicbooklist } = action.payload || {};
   
-  const collectpubId = comicbooklist?.collectpubId || findPublisherIdByTitleId(typedState, id);
+  const collectpubId = comicbooklist?.collectpubId || findPublisherIdByTitleId(state, id);
 
-  if (!collectpubId) return typedState;
+  if (!collectpubId) return state;
 
-  const publisherState = getPublisherState(typedState, collectpubId);
+  const publisherState = getPublisherState(state, collectpubId);
   const existingTitle = publisherState.byId[id];
-  const titleData = existingTitle?.data || comicbooklist || {
+  const titleData: ComicBookTitle = existingTitle?.data ?? {
     id,
-    cbTitle: '',
+    cbTitle: comicbooklist?.cbTitle ?? '',
     collectpubId,
-  } as ComicBookTitle;
+  };
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       ...publisherState,
       byId: {
@@ -225,26 +196,24 @@ const comicbooklistPending = (state: object, action: object): object => {
 };
 
 // Fetch/Create single title - SUCCESS
-const comicbooklistSuccess = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const title = typedAction.data as ComicBookTitle;
+const comicbooklistSuccess = (state: State, action: StoreAction): State => {
+  const title = parseTitle(action.data);
   
-  if (!title || !title.id || !title.collectpubId) return typedState;
+  if (!title || !title.collectpubId) return state;
   
   // ✅ FIX: Use the ID from the title data, not from payload
   const titleId = title.id;
   const { collectpubId } = title;
   
-  const publisherState = getPublisherState(typedState, collectpubId);
-  const existingData = publisherState.byId[titleId]?.data || {};
+  const publisherState = getPublisherState(state, collectpubId);
+  const existingData = publisherState.byId[titleId]?.data;
 
   const newAllIds = publisherState.allIds.includes(titleId)
     ? publisherState.allIds
     : [...publisherState.allIds, titleId];
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       ...publisherState,
       byId: {
@@ -257,25 +226,23 @@ const comicbooklistSuccess = (state: object, action: object): object => {
 };
 
 // Update single title - SUCCESS
-const comicbooklistSuccessUpdate = (state: object, action: object): object => 
+const comicbooklistSuccessUpdate = (state: State, action: StoreAction): State => 
   comicbooklistSuccess(state, action);
 
 // Delete single title - SUCCESS
-const comicbooklistSuccessDelete = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const comicbooklistSuccessDelete = (state: State, action: StoreAction): State => {
+  const { id = '' } = action.payload || {};
   
-  const collectpubId = findPublisherIdByTitleId(typedState, id);
+  const collectpubId = findPublisherIdByTitleId(state, id);
   
-  if (!collectpubId) return typedState;
+  if (!collectpubId) return state;
 
-  const publisherState = typedState[collectpubId];
+  const publisherState = state[collectpubId];
   const { [id]: _deleted, ...remainingById } = publisherState.byId;
   const newAllIds = publisherState.allIds.filter(titleId => titleId !== id);
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       ...publisherState,
       byId: remainingById,
@@ -285,32 +252,30 @@ const comicbooklistSuccessDelete = (state: object, action: object): object => {
 };
 
 // Fetch/Create/Update/Delete single title - ERROR
-const comicbooklistError = (state: object, action: object): object => {
-  const typedState = state as State;
-  const typedAction = action as Action;
-  const { id = '', comicbooklist } = typedAction.payload || {};
+const comicbooklistError = (state: State, action: StoreAction): State => {
+  const { id = '', comicbooklist } = action.payload || {};
   
-  const collectpubId = comicbooklist?.collectpubId || findPublisherIdByTitleId(typedState, id);
+  const collectpubId = comicbooklist?.collectpubId || findPublisherIdByTitleId(state, id);
   
-  if (!collectpubId) return typedState;
+  if (!collectpubId) return state;
 
-  const publisherState = typedState[collectpubId];
+  const publisherState = state[collectpubId];
   
-  if (!publisherState?.byId?.[id]) return typedState;
+  if (!publisherState?.byId?.[id]) return state;
 
   return {
-    ...typedState,
+    ...state,
     [collectpubId]: {
       ...publisherState,
       byId: updateTitleInState(publisherState.byId, id, {
         isLoading: false,
-        error: typedAction.err || 'Unknown error',
+        error: errorText(action.err),
       }),
     },
   };
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_COMIC_BOOK_TITLES_PENDING]: comicbooklistsPending,
   [REQ_COMIC_BOOK_TITLES_SUCCESS]: comicbooklistsSuccess,
   [REQ_COMIC_BOOK_TITLES_ERROR]: comicbooklistsError,
@@ -326,6 +291,18 @@ const reducer = createReducer(initialState, {
   [DELETE_COMIC_BOOK_TITLE_PENDING]: comicbooklistPending,
   [DELETE_COMIC_BOOK_TITLE_SUCCESS]: comicbooklistSuccessDelete,
   [DELETE_COMIC_BOOK_TITLE_ERROR]: comicbooklistError,
-});
+};
 
-export default reducer as (state: State | undefined, action: Action) => State;
+/** Titles, by publisher */
+const reducer = (state: State = initialState, action: StoreAction): State => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

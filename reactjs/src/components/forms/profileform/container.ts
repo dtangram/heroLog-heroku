@@ -1,17 +1,8 @@
 import { connect } from 'react-redux';
-import { RootState } from '../../../store';
+import type { RootState } from '../../../store';
+import type { User } from '../../../store/entities';
 import { fetchUser, updateUser } from '../../../store/signup/actions';
 import ProfileForm from './ProfileForm';
-
-interface User {
-  id: string;
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  password?: string;
-  profilePic: string;
-}
 
 const mapStateToProps = (state: RootState) => {
   const userId = localStorage.getItem('id') || '';
@@ -22,11 +13,10 @@ const mapStateToProps = (state: RootState) => {
     lastname: '',
     username: '',
     email: '',
-    password: '',
-    profilePic: ''
+    type: '',
+    profilePic: null
   };
   
-  // Now TypeScript knows signups has byId
   const userState = state.signups.byId[userId];
   const signup = userState?.data || defaultUser;
   

@@ -1,6 +1,12 @@
+import { z } from 'zod';
 import API from '../API';
 import { GUEST_TOKEN_KEY } from '../constants/storage';
 import { clearAnonymousId } from './anonymousUser';
+
+/** What /auth/claim-guest replies with */
+const claimReplySchema = z.object({
+  data: z.object({ publishersMoved: z.number() }).optional(),
+});
 
 export const claimGuestCollection = async (): Promise<number> => {
   const guestToken = localStorage.getItem(GUEST_TOKEN_KEY);
@@ -8,10 +14,8 @@ export const claimGuestCollection = async (): Promise<number> => {
 
   if (guestToken) {
     try {
-      const response = (await API.post('/auth/claim-guest', { guestToken })) as {
-        data?: { publishersMoved?: number };
-      };
-      moved = response?.data?.publishersMoved ?? 0;
+      const reply = claimReplySchema.safeParse(await API.post('/auth/claim-guest', { guestToken }));
+      moved = reply.success ? reply.data.data?.publishersMoved ?? 0 : 0;
     } catch (error) {
       console.error("Couldn't move the guest collection to the account:", error);
     }

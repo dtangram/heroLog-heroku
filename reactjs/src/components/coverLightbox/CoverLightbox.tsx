@@ -57,8 +57,8 @@ const CoverLightbox = ({ src, alt, caption, children }: CoverLightboxProps) => {
 
   // Clicking anywhere except the image, caption or close button closes it
   const handleDialogClick = (event: MouseEvent<HTMLDialogElement>) => {
-    const target = event.target as Element;
-    if (!target.closest('img, figcaption, button')) closeLightbox();
+    const { target } = event;
+    if (!(target instanceof Element) || !target.closest('img, figcaption, button')) closeLightbox();
   };
 
   return (

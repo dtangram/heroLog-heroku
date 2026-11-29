@@ -4,9 +4,9 @@ import {
   applyMiddleware,
   compose,
 } from 'redux';
-import { thunk } from 'redux-thunk';
+import { useDispatch } from 'react-redux';
+import { withExtraArgument, ThunkDispatch } from 'redux-thunk';
 import { createLogger } from 'redux-logger';
-import callAPI from './helpers/callAPIMiddleware';
 import publishers from './dashboard/reducer';
 import comicbooklists from './comicbooklist/reducer';
 import comicbooklistissues from './comicbooklistissues/reducer';
@@ -19,10 +19,7 @@ import emailpasswordresets from './emailpasswordreset/reducer';
 import passwordresets from './passwordreset/reducer';
 import wishlists from './wishlist/reducer';
 import userProfile from './user/reducer';
-
-// Import state types from reducers
-import type { UsersState } from './signup/reducer';
-import type { SalesState } from './sale/reducer';
+import type { StoreAction } from './helpers/types';
 
 // Type for Redux DevTools extension
 interface WindowWithDevTools extends Window {
@@ -47,47 +44,29 @@ const rootReducer = combineReducers({
   userProfile,
 });
 
-// Define RootState type
-export interface RootState {
-  publishers: ReturnType<typeof publishers>;
-  comicbooklists: ReturnType<typeof comicbooklists>;
-  comicbooklistissues: ReturnType<typeof comicbooklistissues>;
-  messagings: ReturnType<typeof messagings>;
-  sales: SalesState;
-  salesALL: ReturnType<typeof salesALL>;
-  signups: UsersState;
-  signins: ReturnType<typeof signins>;
-  emailpasswordresets: ReturnType<typeof emailpasswordresets>;
-  passwordresets: ReturnType<typeof passwordresets>;
-  wishlists: ReturnType<typeof wishlists>;
-  userProfile: ReturnType<typeof userProfile>;
-}
+/** Everything in the store, exactly as the reducers keep it */
+export type RootState = ReturnType<typeof rootReducer>;
 
-// Configure middleware
-const isDevelopment = process.env.NODE_ENV === 'development';
+/** dispatch: takes store actions, and API actions (thunks) which return their result */
+export type AppDispatch = ThunkDispatch<RootState, undefined, StoreAction>;
 
-const middlewares = [thunk, callAPI];
+/** The store's dispatch, typed for API actions */
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 
-// Only add logger in development
-if (isDevelopment) {
-  middlewares.push(createLogger());
-}
+// API actions are thunks (store/helpers/apiCall.ts)
+const thunk = withExtraArgument<RootState, StoreAction, undefined>(undefined);
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const middleware = applyMiddleware(...(middlewares as any[]));
+// Only log actions in development
+const middleware =
+  process.env.NODE_ENV === 'development' ? applyMiddleware(thunk, createLogger()) : applyMiddleware(thunk);
 
 // Set up Redux DevTools Extension
-const composeEnhancers =
-  // (isDevelopment && window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) || compose;
-  window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ || compose
+const composeEnhancers = window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ || compose;
 
-// Create store
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-const store = createStore(
-  rootReducer,
-  composeEnhancers(middleware)
-);
+/** A new store; the app uses one, and a test can start one with some state already in it */
+export const makeStore = (preloadedState?: Partial<RootState>) =>
+  createStore(rootReducer, preloadedState, composeEnhancers(middleware));
 
-export type AppDispatch = typeof store.dispatch;
+const store = makeStore();
+
 export default store;

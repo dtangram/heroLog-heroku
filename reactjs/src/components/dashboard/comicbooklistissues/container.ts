@@ -4,27 +4,7 @@ import {
   deleteComicBook 
 } from '../../../store/comicbooklistissues/actions';
 
-interface RootState {
-  comicbooklistissues: Record<string, {
-    allIds: string[];
-    byId: Record<string, { 
-      data: { 
-        id: string;
-        title: string;
-        comicIssue: number;
-        author: string;
-        penciler: string;
-        coverartist: string;
-        inker: string;
-        volume: number;
-        year: number;
-        type: string;
-        comicBookCover: string;
-      } 
-    }>;
-    isLoading: boolean;
-  }>;
-}
+import type { RootState } from '../../../store';
 
 function mapStateToProps(state: RootState) {
   const { comicbooklistissues = {} } = state;

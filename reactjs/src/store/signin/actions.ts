@@ -1,51 +1,17 @@
-import API from '../../API';
+import API, { ApiReply } from '../../API';
 import { claimGuestCollection } from '../../utils/session';
 import {
   REQ_LOGIN_PENDING,
   REQ_LOGIN_SUCCESS,
   REQ_LOGIN_ERROR,
 } from '../actionTypes';
-import { STORE_CACHE_MS } from '../../constants/store';
+import { parseLogin } from '../entities';
+import { apiCall, APIThunk } from '../helpers/apiCall';
 
 
 interface SignInCredentials {
   username: string;
   password: string;
-}
-
-interface LoginResponse {
-  id: string;
-  token: string;
-  username: string;
-  email: string;
-  data?: Record<string, string>;
-}
-
-interface UserState {
-  data: LoginResponse;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
-
-interface SignInsState {
-  id: string | null;
-  byId: Record<string, UserState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface RootState {
-  signins: SignInsState;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: LoginResponse }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | SignInCredentials>;
 }
 
 const isValidUsername = (username: string): boolean => {
@@ -57,32 +23,17 @@ const isValidPassword = (password: string): boolean => {
   return Boolean(password && password.length >= 6);
 };
 
-const isCached = (loadedAt: number): boolean => {
-  return loadedAt > 0 && Date.now() - loadedAt < STORE_CACHE_MS;
+/** Keeps the token and id from a login reply (they're under data); returns false when it isn't a login */
+const storeAuthData = (reply: ApiReply): boolean => {
+  const login = parseLogin(reply.data);
+  if (!login) return false;
+
+  localStorage.setItem('token', login.token);
+  localStorage.setItem('id', login.id);
+  return true;
 };
 
-const storeAuthData = (response: LoginResponse): void => {
-  const { token, id } = response;
-  
-  if (token) {
-    localStorage.setItem('token', token);
-  }
-  
-  if (id) {
-    localStorage.setItem('id', id);
-  }
-  
-  // Store additional data if present
-  if (response.data) {
-    try {
-      localStorage.setItem('userData', JSON.stringify(response.data));
-    } catch (error) {
-      console.error('Failed to store user data:', error);
-    }
-  }
-};
-
-export const loginUser = (signin: SignInCredentials): APIAction => {
+export const loginUser = (signin: SignInCredentials): APIThunk => {
   const { username, password } = signin;
   
   // Validation
@@ -96,7 +47,7 @@ export const loginUser = (signin: SignInCredentials): APIAction => {
   
   const trimmedUsername = username.trim();
   
-  return {
+  return apiCall({
     types: [
       REQ_LOGIN_PENDING,
       REQ_LOGIN_SUCCESS,
@@ -109,8 +60,7 @@ export const loginUser = (signin: SignInCredentials): APIAction => {
           password,
         });
         
-        if (response?.data) {
-          storeAuthData(response.data);
+        if (storeAuthData(response)) {
           // Anything built as a guest in this browser now belongs to the account
           await claimGuestCollection();
         }
@@ -123,33 +73,8 @@ export const loginUser = (signin: SignInCredentials): APIAction => {
         throw error;
       }
     },
-    payload: { signin },
-  };
-};
-
-export const fetchUserProfile = (id: string): APIAction => {
-  if (!id?.trim()) {
-    throw new Error('User ID is required');
-  }
-
-  return {
-    types: [
-      REQ_LOGIN_PENDING,
-      REQ_LOGIN_SUCCESS,
-      REQ_LOGIN_ERROR,
-    ],
-    callAPI: () => API.get(`/users/${id}`),
-    shouldCallAPI: (state: RootState) => {
-      const userState = state.signins.byId[id];
-      
-      if (!userState) return true;
-      if (userState.isLoading) return false;
-      if (!userState.loadedAt) return true;
-      
-      return !isCached(userState.loadedAt);
-    },
-    payload: { id },
-  };
+    payload: { signin: { username: trimmedUsername } },
+  });
 };
 
 export const logoutUser = (): void => {

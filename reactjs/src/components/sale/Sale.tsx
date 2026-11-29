@@ -7,29 +7,9 @@ import ComicCard, { ComicCardGrid } from '../comicCard';
 import { formatPrice } from '../../utils/sale';
 import logo from '../../img/logo.png';
 import type { ConnectorProps } from './container';
+import type { SaleComic } from '../../store/entities';
 import { getAnonymousUserId } from '../../utils/anonymousUser';
 import { showAlert, showConfirm } from '../dialog';
-
-interface SaleItem {
-  id: string;
-  comicBookTitle: string;
-  comicIssue: number;
-  comicBookVolume: number;
-  comicBookYear: number;
-  comicBookPublisher: string;
-  type: string;
-  comicBookCover: string;
-  /** Dollars as text, e.g. "12.50" (null on listings made before prices existed) */
-  price?: string | null;
-  /** Standard comic grade, e.g. "Near Mint" */
-  comicCondition?: string | null;
-}
-
-interface SaleData {
-  allIds: string[];
-  byId: Record<string, { data: SaleItem }>;
-  isLoading: boolean;
-}
 
 const Sale = ({
   fetchSales,
@@ -91,9 +71,11 @@ const Sale = ({
 
   // Transform ids into array of sale objects
   // Grouped by title, then in issue order
-  const currentSales = (allIds
-    .map(id => byId[id]?.data)
-    .filter(Boolean) as SaleItem[])
+  const currentSales = allIds
+    .flatMap((id): SaleComic[] => {
+      const sale = byId[id]?.data;
+      return sale ? [sale] : [];
+    })
     .sort((a, b) =>
       (a.comicBookTitle || '').localeCompare(b.comicBookTitle || '') ||
       (Number(a.comicIssue) || 0) - (Number(b.comicIssue) || 0)
@@ -205,7 +187,7 @@ const Sale = ({
           }) => (
             <ComicCard
               key={id}
-              title={comicBookTitle}
+              title={comicBookTitle ?? ''}
               issue={comicIssue}
               cover={comicBookCover}
               meta={[comicCondition, comicBookPublisher, comicBookVolume ? `Vol. ${comicBookVolume}` : null, comicBookYear]}
@@ -213,7 +195,7 @@ const Sale = ({
               price={formatPrice(price)}
               noPriceText="No price yet. Edit to add one."
               editUrl={`/forms/saleform/edit/${id}`}
-              onDelete={() => handleDelete(id, comicIssue ? `${comicBookTitle} #${comicIssue}` : comicBookTitle)}
+              onDelete={() => handleDelete(id, comicIssue ? `${comicBookTitle ?? ''} #${comicIssue}` : comicBookTitle ?? '')}
             />
           ))}
         </ComicCardGrid>

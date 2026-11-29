@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ComicBook from './ComicBook';
 import { mapStateToProps } from './container';
 import DialogHost, { resetDialogs } from '../../dialog';
+import { aComicBook, emptyState, loaded } from '../../../test-fixtures';
 
 jest.mock('../../../API');
 jest.mock('../../../utils/anonymousUser', () => ({ getAnonymousUserId: () => 'anonymous-id' }));
@@ -16,7 +17,7 @@ jest.mock('../../scanCoverButton/ScanCoverButton', () => ({ onScan }: { onScan: 
 const mockScanCover = jest.fn();
 jest.mock('../../../hooks/useComicScanner', () => ({
   useComicScanner: () => ({
-    scanCover: (...args: unknown[]) => mockScanCover(...args),
+    scanCover: (imageUrl: string) => mockScanCover(imageUrl),
     isScanning: false,
     scanError: '',
   }),
@@ -24,27 +25,21 @@ jest.mock('../../../hooks/useComicScanner', () => ({
 
 // Two Batman issues loaded by the dashboard, #619 stored last — the setup from
 // the bug recording where Edit on #401 opened #619.
-const comic = (id: string, comicIssue: number, comicBookCover: string) => ({
-  id,
-  title: 'Batman',
-  comicIssue,
-  author: '',
-  penciler: '',
-  coverartist: '',
-  inker: '',
-  volume: 0,
-  year: 0,
-  comicBookCover,
-  type: 'regular' as const,
-});
+const comic = (id: string, comicIssue: number, comicBookCover: string) =>
+  aComicBook({ id, title: 'Batman', comicIssue: String(comicIssue), comicBookCover, titleID: 'title-batman' });
 
 const state = {
+  ...emptyState(),
   comicbooklistissues: {
     'title-batman': {
       byId: {
-        'comic-401': { data: comic('comic-401', 401, 'batman-401.jpg') },
-        'comic-619': { data: comic('comic-619', 619, 'knightquest-619.jpg') },
+        'comic-401': loaded.comicBook(comic('comic-401', 401, 'batman-401.jpg')),
+        'comic-619': loaded.comicBook(comic('comic-619', 619, 'knightquest-619.jpg')),
       },
+      allIds: ['comic-401', 'comic-619'],
+      isLoading: false,
+      loadedAt: 1,
+      error: null,
     },
   },
 };
@@ -63,7 +58,7 @@ const renderEditPage = (comicId: string) => {
       <Routes>
         <Route
           path="/forms/:userId/:pubId/:publisherName/:coboTitleId/:cbTitle/comicbook/edit/:id"
-          element={<ComicBook {...(mapStateToProps(state as any) as any)} {...(actions as any)} />}
+          element={<ComicBook {...mapStateToProps(state)} {...actions} />}
         />
       </Routes>
     </MemoryRouter>
@@ -118,7 +113,7 @@ describe('ComicBook new comic: year validation', () => {
         <Routes>
           <Route
             path="/forms/:userId/:pubId/:publisherName/:coboTitleId/:cbTitle/comicbook/new"
-            element={<ComicBook {...(mapStateToProps({ comicbooklistissues: {} } as any) as any)} {...(actions as any)} />}
+            element={<ComicBook {...mapStateToProps(emptyState())} {...actions} />}
           />
         </Routes>
       </MemoryRouter>

@@ -13,7 +13,7 @@ interface FormErrorsState {
 
 
 const ModalMessage = ({
-  messaging,
+  messagesById,
   fetchMessagings,
   createMessaging,
   fetchMessaging,
@@ -26,15 +26,10 @@ const ModalMessage = ({
     userSent,
     username,
     userEmail,
-  } = useParams<{
-    id?: string;
-    userId?: string;
-    comicBookTitle?: string;
-    comicIssue?: string;
-    userSent?: string;
-    username?: string;
-    userEmail?: string;
-  }>();
+  } = useParams();
+
+  // The message whose id is in the URL, once it's loaded
+  const messaging = id ? messagesById[id] : undefined;
 
   const [message, setMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');

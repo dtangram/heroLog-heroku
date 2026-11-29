@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { z } from 'zod';
+import { JsonValue, jsonValueSchema } from '../types/json';
 import { API_URL, sessionHeaders } from '../API';
 import { SEARCH_CACHE_MS, SLOW_SEARCH_MS } from '../constants/search';
 
@@ -41,6 +43,63 @@ interface CachedSearch {
   claudeResults: ClaudeResult[];
   ownedCounts: OwnedCounts;
 }
+
+/** Text the service may leave out; shown as blank, as before */
+const text = z.string().nullish().transform(value => value ?? '');
+
+const collectionResultSchema = z.object({
+  comic_id: z.union([z.string(), z.number()]).transform(String),
+  title: text,
+  description: text,
+  similarity_score: z.number(),
+  cover: z.string().nullish(),
+  publisher_id: z.string().nullish(),
+  publisher_name: z.string().nullish(),
+  title_id: z.string().nullish(),
+  series: z.string().nullish(),
+});
+
+/** Anything other than Main story or Tie-in counts as Related */
+const resultGroupSchema = z
+  .string()
+  .optional()
+  .transform((group): ResultGroup | undefined =>
+    group === undefined ? undefined : group === 'Main story' || group === 'Tie-in' ? group : 'Related'
+  );
+
+const claudeResultSchema = z.object({
+  title: text,
+  description: text,
+  publisher: text,
+  // Claude sometimes gives the year as a number
+  year: z.union([z.string(), z.number()]).nullish().transform(year => (year === null || year === undefined ? '' : String(year))),
+  already_owned: z.boolean().optional(),
+  group: resultGroupSchema,
+  source: text,
+});
+
+/** A search reply; the results are checked one by one below */
+const searchReplySchema = z.object({
+  status: z.string(),
+  results: z.array(jsonValueSchema).optional(),
+  owned_counts: z
+    .object({ 'Main story': z.number().optional(), 'Tie-in': z.number().optional(), Related: z.number().optional() })
+    .optional(),
+});
+
+/** My Collection results; any that don't look like one are left out */
+const readCollectionResults = (items: JsonValue[]): CollectionResult[] =>
+  items.flatMap(item => {
+    const result = collectionResultSchema.safeParse(item);
+    return result.success ? [result.data] : [];
+  });
+
+/** All Comics and Find Missing results; any that don't look like one are left out */
+const readClaudeResults = (items: JsonValue[]): ClaudeResult[] =>
+  items.flatMap(item => {
+    const result = claudeResultSchema.safeParse(item);
+    return result.success ? [result.data] : [];
+  });
 
 const cacheKey = (mode: SearchMode, query: string) => `${mode}|${query.trim().toLowerCase()}`;
 
@@ -132,12 +191,14 @@ export const useSearch = (userId: string | undefined) => {
       // A newer search started while this one was running: ignore its answer
       if (controller.signal.aborted) return;
 
-      if (response.data.status === 'Success') {
+      const reply = searchReplySchema.safeParse(response.data);
+      if (reply.success && reply.data.status === 'Success') {
+        const results = reply.data.results ?? [];
         const entry: CachedSearch = {
           at: Date.now(),
-          collectionResults: searchMode === 'collection' ? response.data.results : [],
-          claudeResults: searchMode === 'collection' ? [] : response.data.results,
-          ownedCounts: response.data.owned_counts ?? {},
+          collectionResults: searchMode === 'collection' ? readCollectionResults(results) : [],
+          claudeResults: searchMode === 'collection' ? [] : readClaudeResults(results),
+          ownedCounts: reply.data.owned_counts ?? {},
         };
         cacheRef.current.set(key, entry);
         setCollectionResults(entry.collectionResults);

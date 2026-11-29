@@ -12,7 +12,7 @@ interface FormErrorsType {
 }
 
 
-const ReplyMessage = ({ messaging, fetchMessaging, updateMessaging }: ContainerProps) => {
+const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: ContainerProps) => {
   const { 
     id, 
     messageID, 
@@ -22,17 +22,11 @@ const ReplyMessage = ({ messaging, fetchMessaging, updateMessaging }: ContainerP
     prevMessage, 
     username, 
     userEmail 
-  } = useParams<{
-    id?: string;
-    messageID?: string;
-    userId?: string;
-    comicBookTitle?: string;
-    userSent?: string;
-    prevMessage?: string;
-    username?: string;
-    userEmail?: string;
-  }>();
+  } = useParams();
   
+  // The message whose id is in the URL, once it's loaded
+  const messaging = id ? messagesById[id] : undefined;
+
   const [message, setMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [formErrors, setFormErrors] = useState<FormErrorsType>({

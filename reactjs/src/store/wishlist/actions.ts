@@ -1,6 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
 import API from '../../API';
-import type { APICallResult } from '../helpers/callAPIMiddleware';
 import { COVER_CHECKS_MS } from '../../constants/covers';
 import {
   REQ_WISHLIST_COMICS_PENDING,
@@ -20,10 +19,16 @@ import {
   DELETE_WISHLIST_COMIC_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import { toNumberOrNull } from '../../utils/forms';
+import { apiCall, APICallResult, APIThunk } from '../helpers/apiCall';
+import type { StoreAction } from '../helpers/types';
+import type { RootState } from '../index';
+import type { ThunkAction } from 'redux-thunk';
 
+export type { WishlistComic } from '../entities';
 
-export interface WishlistComic {
-  id: string;
+/** A wish list comic as the forms have it: every field is text */
+export interface WishlistForm {
   comicBookTitle: string;
   comicIssue: string;
   comicBookVolume: string;
@@ -31,34 +36,13 @@ export interface WishlistComic {
   comicBookPublisher: string;
   comicBookCover: string;
   type: string;
-  userId: string;
 }
 
-interface WishlistComicState {
-  data: WishlistComic;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
+/** A wish list comic's state in the store */
+type WishlistComicState = RootState['wishlists'][string]['byId'][string];
+type WishlistsState = RootState['wishlists'][string];
 
-interface WishlistsState {
-  byId: Record<string, WishlistComicState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
 
-interface RootState {
-  wishlists: Record<string, WishlistsState>;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: WishlistComic | WishlistComic[] }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | WishlistComic | Partial<WishlistComic>>;
-}
 
 const getUserId = (): string => {
   const userId = localStorage.getItem('id');
@@ -102,7 +86,7 @@ const shouldFetchWishlist = (state: RootState, id: string): boolean => {
   return !isCached(wishlistState.loadedAt);
 };
 
-const validateWishlistComic = (wishlist: Partial<WishlistComic>): void => {
+const validateWishlistComic = (wishlist: Partial<WishlistForm>): void => {
   if (!wishlist.comicBookTitle?.trim()) {
     throw new Error('Comic book title is required');
   }
@@ -112,10 +96,10 @@ const validateWishlistComic = (wishlist: Partial<WishlistComic>): void => {
   }
 };
 
-export const fetchWishlists = (): APIAction => {
+export const fetchWishlists = (): APIThunk => {
   const userId = getUserId();
   
-  return {
+  return apiCall({
     types: [
       REQ_WISHLIST_COMICS_PENDING,
       REQ_WISHLIST_COMICS_SUCCESS,
@@ -124,15 +108,15 @@ export const fetchWishlists = (): APIAction => {
     callAPI: () => API.get(`/wishlist/signups/${userId}`),  // ✅ Added /signups
     shouldCallAPI: (state) => shouldFetchUserWishlists(state, userId),
     payload: { userId },
-  };
+  });
 };
 
-export const fetchWishlist = (id: string): APIAction => {
+export const fetchWishlist = (id: string): APIThunk => {
   if (!id?.trim()) {
     throw new Error('Wishlist ID is required');
   }
 
-  return {
+  return apiCall({
     types: [
       REQ_WISHLIST_COMIC_PENDING,
       REQ_WISHLIST_COMIC_SUCCESS,
@@ -141,13 +125,13 @@ export const fetchWishlist = (id: string): APIAction => {
     callAPI: () => API.get(`/wishlist/${id}`),
     shouldCallAPI: (state) => shouldFetchWishlist(state, id),
     payload: { id },
-  };
+  });
 };
 
 export const createWishlist = (
-  wishlist: Omit<WishlistComic, 'id' | 'userId'>,
+  wishlist: WishlistForm,
   id: string = uuidv4()
-): APIAction => {
+): APIThunk => {
   validateWishlistComic(wishlist);
   
   const userId = getUserId();
@@ -167,7 +151,7 @@ export const createWishlist = (
   
   console.log('📤 Creating wishlist with data:', apiData);
   
-  return {
+  return apiCall({
     types: [
       ADD_WISHLIST_COMIC_PENDING,
       ADD_WISHLIST_COMIC_SUCCESS,
@@ -176,13 +160,24 @@ export const createWishlist = (
     callAPI: () => API.post('/wishlist/', apiData),  // ✅ Send mapped data
     payload: { 
       id,
-      wishlist: { id, userId, ...wishlist } as WishlistComic,
+      userId,
+      wishlist: {
+        id,
+        comicBookTitle: wishlist.comicBookTitle,
+        comicIssue: toNumberOrNull(wishlist.comicIssue),
+        comicBookVolume: toNumberOrNull(wishlist.comicBookVolume),
+        comicBookYear: toNumberOrNull(wishlist.comicBookYear),
+        comicBookPublisher: wishlist.comicBookPublisher,
+        comicBookCover: wishlist.comicBookCover || null,
+        type: wishlist.type,
+        wishUsersId: userId,
+      },
     },
-  };
+  });
 };
 
 /** Loads one wish list item from the API, even if a copy is cached */
-export const refreshWishlist = (id: string): APIAction => ({
+export const refreshWishlist = (id: string): APIThunk => apiCall({
   types: [
     REQ_WISHLIST_COMIC_PENDING,
     REQ_WISHLIST_COMIC_SUCCESS,
@@ -198,8 +193,10 @@ export const refreshWishlist = (id: string): APIAction => ({
  * the store, not a page, so it carries on if the collector moves from Search
  * to the Wish List.
  */
-export const awaitCover = (id: string, delays: number[] = COVER_CHECKS_MS) =>
-  (dispatch: (action: APIAction) => unknown, getState: () => RootState): void => {
+export const awaitCover = (
+  id: string,
+  delays: number[] = COVER_CHECKS_MS
+): ThunkAction<void, RootState, undefined, StoreAction> => (dispatch, getState) => {
     delays.forEach(delay => {
       setTimeout(() => {
         if (!findWishlistState(getState(), id)?.data?.comicBookCover) dispatch(refreshWishlist(id));
@@ -211,17 +208,18 @@ export const awaitCover = (id: string, delays: number[] = COVER_CHECKS_MS) =>
  * Adds a comic to the wish list. Without a cover, the API looks one up on
  * Comic Vine; awaitCover brings it into the page once it's found.
  */
-export const addToWishlist = (wishlist: Omit<WishlistComic, 'id' | 'userId'>) =>
-  async (dispatch: (action: any) => any): Promise<APICallResult> => {
+export const addToWishlist = (
+  wishlist: WishlistForm
+): ThunkAction<Promise<APICallResult | undefined>, RootState, undefined, StoreAction> => async dispatch => {
     const id = uuidv4();
-    const outcome = (await dispatch(createWishlist(wishlist, id))) as APICallResult;
+    const outcome = await dispatch(createWishlist(wishlist, id));
     if (outcome?.ok && !wishlist.comicBookCover?.trim()) {
       dispatch(awaitCover(id));
     }
     return outcome;
   };
 
-export const updateWishlist = (wishlist: Partial<WishlistComic> & { id: string }): APIAction => {
+export const updateWishlist = (wishlist: Partial<WishlistForm> & { id: string; userId?: string }): APIThunk => {
   validateWishlistComic(wishlist);
   
   const {
@@ -248,7 +246,7 @@ export const updateWishlist = (wishlist: Partial<WishlistComic> & { id: string }
     wishUsersId: userId,  // ✅ Map userId → wishUsersId
   };
 
-  return {
+  return apiCall({
     types: [
       UPDATE_WISHLIST_COMIC_PENDING,
       UPDATE_WISHLIST_COMIC_SUCCESS,
@@ -256,15 +254,15 @@ export const updateWishlist = (wishlist: Partial<WishlistComic> & { id: string }
     ],
     callAPI: () => API.put(`/wishlist/${id}`, apiData),  // ✅ Send mapped data
     payload: { id },
-  };
+  });
 };
 
-export const deleteWishlist = (id: string): APIAction => {
+export const deleteWishlist = (id: string): APIThunk => {
   if (!id?.trim()) {
     throw new Error('Wishlist ID is required');
   }
 
-  return {
+  return apiCall({
     types: [
       DELETE_WISHLIST_COMIC_PENDING,
       DELETE_WISHLIST_COMIC_SUCCESS,
@@ -272,7 +270,7 @@ export const deleteWishlist = (id: string): APIAction => {
     ],
     callAPI: () => API.delete(`/wishlist/${id}`, { params: { id } }),
     payload: { id },
-  };
+  });
 };
 
 export default fetchWishlists;

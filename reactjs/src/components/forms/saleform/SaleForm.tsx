@@ -3,14 +3,15 @@ import { useNavigate, useParams } from 'react-router-dom';
 import FormErrors from '../../../formErrors';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
-import { SaleComic } from '../../../store/sale/actions';
+import type { SaleComic } from '../../../store/entities';
+import type { SaleForm as SaleFormValues } from '../../../store/sale/actions';
 import { getAnonymousUserId } from '../../../utils/anonymousUser';
 import { ScanResult } from '../../../hooks/useComicScanner';
 import { useFormFields } from '../../../hooks/useFormFields';
 import { useEditRecord } from '../../../hooks/useEditRecord';
 import { useCoverUpload } from '../../../hooks/useCoverUpload';
 import { useCoverScan } from '../../../hooks/useCoverScan';
-import { useFormSubmit } from '../../../hooks/useFormSubmit';
+import { SaveOutcome, useFormSubmit } from '../../../hooks/useFormSubmit';
 import { getSubmitLabel, toCoverType, toFormText } from '../../../utils/forms';
 import { validatePrice } from '../../../utils/sale';
 import { PRICE_INPUT, SALE_CONDITIONS } from '../../../constants/sale';
@@ -25,10 +26,6 @@ import { SALE_LIST_TITLE } from '../../../constants/pageTitles';
 import { usePublisherNames } from '../../../hooks/usePublisherNames';
 import { matchPublisherName } from '../../../utils/collection';
 
-
-interface RouteParams extends Record<string, string | undefined> {
-  id?: string;
-}
 
 interface FormState extends Record<string, string> {
   comicBookTitle: string;
@@ -54,9 +51,9 @@ interface FormErrorsState extends Partial<Record<string, string>> {
 
 interface SaleFormProps {
   salesById: Record<string, SaleComic>;
-  createSale: (sale: Omit<SaleComic, 'id'>) => void;
+  createSale: (sale: SaleFormValues) => SaveOutcome;
   fetchSale: (id: string) => void;
-  updateSale: (sale: SaleComic) => void;
+  updateSale: (sale: SaleFormValues & { id: string }) => SaveOutcome;
 }
 
 const INITIAL_FORM_STATE: FormState = {
@@ -74,7 +71,7 @@ const INITIAL_FORM_STATE: FormState = {
 
 const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProps) => {
   const navigate = useNavigate();
-  const { id } = useParams<RouteParams>();
+  const { id } = useParams();
   const isEditMode = !!id;
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -89,7 +86,7 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
     setField,
     handleInputChange,
     handleTypeChange,
-  } = useFormFields<FormState, FormErrorsState>(INITIAL_FORM_STATE);
+  } = useFormFields(INITIAL_FORM_STATE);
 
   const {
     comicBookTitle,
@@ -120,13 +117,14 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
   );
 
   // Load the sale being edited (the one whose id is in the URL) and fill the form
-  useEditRecord<SaleComic>({
+  const sale = id ? salesById[id] : undefined;
+  useEditRecord({
     id,
-    record: id ? salesById[id] : undefined,
+    record: sale,
     fetchRecord: fetchSale,
     inputRef,
-    toFormState: sale =>
-      setFormState({
+    toFormState: () =>
+      sale && setFormState({
         comicBookTitle: sale.comicBookTitle || '',
         comicIssue: toFormText(sale.comicIssue),
         comicBookVolume: toFormText(sale.comicBookVolume),
@@ -210,13 +208,11 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
       type,
       price: price.trim(),
       comicCondition,
+      // The seller; the store sends it to the API as saleUsersId
       userId,
-      saleUsersId: userId,
     };
 
-    return id
-      ? updateSale({ id, ...saleData } as SaleComic)
-      : createSale(saleData as Omit<SaleComic, 'id'>);
+    return id ? updateSale({ id, ...saleData }) : createSale(saleData);
   };
 
   const { isSubmitting, isSaved, handleSubmit } = useFormSubmit({

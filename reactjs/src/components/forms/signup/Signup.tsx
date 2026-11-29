@@ -6,17 +6,9 @@ import { passwordProblem } from '../../../utils/password';
 import { EMAIL_REGEX, MIN_NAME_LENGTH, PASSWORD_RULE } from '../../../constants/forms';
 import { DEFAULT_PROFILE_PIC } from '../../../constants/user';
 import { TERMS_URL } from '../../../constants/links';
+import type { User } from '../../../store/entities';
 
 interface FormErrorsType {
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  password: string;
-}
-
-interface User {
-  id: string;
   firstname: string;
   lastname: string;
   username: string;
@@ -46,7 +38,7 @@ const Signup = ({
   signupId,  // ✅ Add this
   apiErrors,  // ✅ Add this
   isLoading, fetchUser, createUser }: SignupProps) => {
-  const { id } = useParams<{ id?: string }>();
+  const { id } = useParams();
   const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
@@ -102,7 +94,8 @@ const Signup = ({
         lastname: signup.lastname || '',
         username: signup.username || '',
         email: signup.email || '',
-        password: signup.password || ''
+        // The API never sends a password back
+        password: ''
       });
     }
   }, [signup]);

@@ -1,7 +1,4 @@
-import { applyMiddleware, combineReducers, legacy_createStore as createStore } from 'redux';
-import { thunk } from 'redux-thunk';
-import callAPI from '../helpers/callAPIMiddleware';
-import wishlists from './reducer';
+import { makeStore } from '../index';
 import API from '../../API';
 import { addToWishlist } from './actions';
 import { COVER_CHECKS_MS } from '../../constants/covers';
@@ -23,14 +20,26 @@ const detective662 = {
   type: 'regular',
 };
 
-const setup = () =>
-  createStore(combineReducers({ wishlists }), applyMiddleware(thunk, callAPI as any));
+const setup = makeStore;
 
-/** The added comic's cover, as the Wish List page would show it */
+/** The comic as the API sends it back: numbers as numbers, blanks as null */
+const saved = (id: string | undefined, comicBookCover: string | null) => ({
+  id,
+  comicBookTitle: 'Detective Comics',
+  comicIssue: 662,
+  comicBookVolume: null,
+  comicBookYear: 1993,
+  comicBookPublisher: 'DC Comics',
+  comicBookCover,
+  type: 'regular',
+  wishUsersId: USER,
+});
+
+/** The added comic's cover, as the Wish List page would show it ('' for none) */
 const coverIn = (store: ReturnType<typeof setup>): string => {
-  const list = (store.getState() as any).wishlists[USER];
+  const list = store.getState().wishlists[USER];
   const id = list.allIds[0];
-  return list.byId[id].data.comicBookCover;
+  return list.byId[id].data.comicBookCover ?? '';
 };
 
 /** Lets timers and the API calls they start finish */
@@ -57,10 +66,10 @@ describe('a comic added without a cover', () => {
     // Like the live site: the cover is saved about 3 seconds after the add
     (API.get as jest.Mock).mockImplementation(async (url: string) => ({
       success: true,
-      data: { ...detective662, id: url.split('/').pop(), comicBookCover: COVER, wishUsersId: USER },
+      data: saved(url.split('/').pop(), COVER),
     }));
 
-    await store.dispatch(addToWishlist(detective662) as any);
+    await store.dispatch(addToWishlist(detective662));
     expect(coverIn(store)).toBe('');
 
     await advance(COVER_CHECKS_MS[0]);
@@ -76,10 +85,10 @@ describe('a comic added without a cover', () => {
   it('checks again later when the cover is still being looked up', async () => {
     const store = setup();
     (API.get as jest.Mock)
-      .mockImplementationOnce(async (url: string) => ({ success: true, data: { ...detective662, id: url.split('/').pop(), wishUsersId: USER } }))
-      .mockImplementationOnce(async (url: string) => ({ success: true, data: { ...detective662, id: url.split('/').pop(), comicBookCover: COVER, wishUsersId: USER } }));
+      .mockImplementationOnce(async (url: string) => ({ success: true, data: saved(url.split('/').pop(), null) }))
+      .mockImplementationOnce(async (url: string) => ({ success: true, data: saved(url.split('/').pop(), COVER) }));
 
-    await store.dispatch(addToWishlist(detective662) as any);
+    await store.dispatch(addToWishlist(detective662));
     await advance(COVER_CHECKS_MS[0]);
     expect(coverIn(store)).toBe('');
 
@@ -91,7 +100,7 @@ describe('a comic added without a cover', () => {
   it("doesn't check back when the comic was added with its own cover", async () => {
     const store = setup();
 
-    await store.dispatch(addToWishlist({ ...detective662, comicBookCover: 'https://my-bucket.example/662.jpg' }) as any);
+    await store.dispatch(addToWishlist({ ...detective662, comicBookCover: 'https://my-bucket.example/662.jpg' }));
     await advance(COVER_CHECKS_MS[1]);
 
     expect(API.get).not.toHaveBeenCalled();

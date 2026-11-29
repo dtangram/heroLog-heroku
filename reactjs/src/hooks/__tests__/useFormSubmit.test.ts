@@ -1,10 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
-import { FormEvent } from 'react';
 import { useFormSubmit } from '../useFormSubmit';
 import { REDIRECT_DELAY } from '../../constants/forms';
 import { getSubmitLabel } from '../../utils/forms';
 
-const submitEvent = () => ({ preventDefault: jest.fn() }) as unknown as FormEvent<HTMLFormElement>;
+const submitEvent = () => ({ preventDefault: jest.fn() });
 
 beforeEach(() => {
   jest.useFakeTimers();

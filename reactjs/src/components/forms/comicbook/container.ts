@@ -7,35 +7,8 @@ import {
 } from '../../../store/comicbooklistissues/actions';
 import { fetchComicBooks } from '../../../store/comicbooklistissues/actions';
 
-interface ComicBook {
-  id: string;
-  title: string;
-  comicIssue: number;
-  author: string;
-  penciler: string;
-  coverartist: string;
-  inker: string;
-  volume: number;
-  year: number;
-  comicBookCover: string;
-  type: 'Regular' | 'Variant' | '';
-}
-
-interface ComicBookState {
-  data: ComicBook;
-}
-
-interface ComicBooksState {
-  byId: {
-    [key: string]: ComicBookState;
-  };
-}
-
-interface RootState {
-  comicbooklistissues: {
-    [titleId: string]: ComicBooksState;
-  };
-}
+import type { ComicBook } from '../../../store/entities';
+import type { RootState } from '../../../store';
 
 /**
  * Every loaded comic book, keyed by its id, across all titles.

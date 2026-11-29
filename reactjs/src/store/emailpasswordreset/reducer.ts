@@ -1,112 +1,65 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_EMAILPASSWORDRESET_PENDING,
   REQ_EMAILPASSWORDRESET_SUCCESS,
   REQ_EMAILPASSWORDRESET_ERROR,
 } from '../actionTypes';
+import { parseResetReply } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
 
-interface PasswordResetData {
-  id: string;
-  email: string;
-  message: string;
+/** Where a "send me a reset link" request stands, and what the API said */
+export interface EmailPasswordResetState extends RequestStatus {
+  message: string | null;
 }
 
-interface PasswordResetState {
-  data: PasswordResetData;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
-
-export interface EmailPasswordResetState {
-  id: string | null;
-  byId: Record<string, PasswordResetState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface Action {
-  type: string;
-  payload?: {
-    email: string;
-  };
-  data?: PasswordResetData;
-  err?: string;
-}
+type Handler = (state: EmailPasswordResetState, action: StoreAction) => EmailPasswordResetState;
 
 const initialState: EmailPasswordResetState = {
-  id: null,
-  byId: {},
-  allIds: [],
+  message: null,
   loadedAt: 0,
   isLoading: false,
   error: null,
 };
 
-const createPasswordResetState = (data: PasswordResetData): PasswordResetState => ({
-  data,
-  isLoading: false,
-  loadedAt: Date.now(),
+// Email password reset - PENDING
+const emailPasswordResetPending = (state: EmailPasswordResetState): EmailPasswordResetState => ({
+  ...state,
+  isLoading: true,
   error: null,
 });
 
-// Email password reset - PENDING
-const emailPasswordResetPending = (state: object, action: object): object => {
-  const typedState = state as EmailPasswordResetState;
-  
-  return {
-    ...typedState,
-    isLoading: true,
-    error: null,
-  };
-};
-
 // Email password reset - SUCCESS
-const emailPasswordResetSuccess = (state: object, action: object): object => {
-  const typedState = state as EmailPasswordResetState;
-  const typedAction = action as Action;
-  
-  if (!typedAction.data) return typedState;
-  
-  const { id } = typedAction.data;
-  const now = Date.now();
-  
-  const newAllIds = typedState.allIds.includes(id)
-    ? typedState.allIds
-    : [...typedState.allIds, id];
-
-  return {
-    ...typedState,
-    id,
-    byId: {
-      ...typedState.byId,
-      [id]: createPasswordResetState(typedAction.data),
-    },
-    allIds: newAllIds,
-    loadedAt: now,
-    isLoading: false,
-    error: null,
-  };
-};
+const emailPasswordResetSuccess = (state: EmailPasswordResetState, action: StoreAction): EmailPasswordResetState => ({
+  ...state,
+  message: parseResetReply(action.data)?.message ?? null,
+  loadedAt: Date.now(),
+  isLoading: false,
+  error: null,
+});
 
 // Email password reset - ERROR
-const emailPasswordResetError = (state: object, action: object): object => {
-  const typedState = state as EmailPasswordResetState;
-  const typedAction = action as Action;
-  
-  return {
-    ...typedState,
-    isLoading: false,
-    error: typedAction.err || 'Password reset request failed',
-  };
-};
+const emailPasswordResetError = (state: EmailPasswordResetState, action: StoreAction): EmailPasswordResetState => ({
+  ...state,
+  isLoading: false,
+  error: errorText(action.err, 'Password reset request failed'),
+});
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_EMAILPASSWORDRESET_PENDING]: emailPasswordResetPending,
   [REQ_EMAILPASSWORDRESET_SUCCESS]: emailPasswordResetSuccess,
   [REQ_EMAILPASSWORDRESET_ERROR]: emailPasswordResetError,
-});
+};
 
-export default reducer as (state: EmailPasswordResetState | undefined, action: Action) => EmailPasswordResetState;
+/** Requests for a password reset email */
+const reducer = (state: EmailPasswordResetState = initialState, action: StoreAction): EmailPasswordResetState => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

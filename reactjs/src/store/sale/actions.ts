@@ -18,10 +18,14 @@ import {
   DELETE_SALE_COMIC_ERROR,
 } from '../actionTypes';
 import { STORE_CACHE_MS } from '../../constants/store';
+import { toNumberOrNull } from '../../utils/forms';
+import { apiCall, APIThunk } from '../helpers/apiCall';
+import type { RootState } from '../index';
 
+export type { SaleComic } from '../entities';
 
-export interface SaleComic {
-  id: string;
+/** A listing as the sale form has it: every field is text */
+export interface SaleForm {
   comicBookTitle: string;
   comicIssue: string;
   comicBookVolume: string;
@@ -29,38 +33,14 @@ export interface SaleComic {
   comicBookPublisher: string;
   comicBookCover: string;
   type: string;
-  /** Dollars as text, e.g. "12.50" (empty on listings made before prices existed) */
+  /** Dollars, e.g. "12.50"; blank for no price */
   price: string;
-  /** Standard comic grade, e.g. "Near Mint" */
   comicCondition: string;
+  /** The seller */
   userId: string;
 }
 
-interface SaleComicState {
-  data: SaleComic;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
-}
 
-interface SalesState {
-  byId: Record<string, SaleComicState>;
-  allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
-}
-
-interface RootState {
-  sales: Record<string, SalesState>;
-}
-
-interface APIAction {
-  types: [string, string, string];
-  callAPI: () => Promise<{ data: SaleComic | SaleComic[] }>;
-  shouldCallAPI?: (state: RootState) => boolean;
-  payload: Record<string, string | SaleComic | Partial<SaleComic>>;
-}
 
 const getUserId = (): string => {
   const userId = localStorage.getItem('id');
@@ -92,7 +72,7 @@ const shouldFetchSale = (state: RootState, id: string): boolean => {
   return !isCached(saleState.loadedAt);
 };
 
-const validateSaleComic = (sale: Partial<SaleComic>): void => {
+const validateSaleComic = (sale: SaleForm): void => {
   if (!sale.comicBookTitle?.trim()) {
     throw new Error('Comic book title is required');
   }
@@ -102,33 +82,33 @@ const validateSaleComic = (sale: Partial<SaleComic>): void => {
   }
 };
 
-export const fetchSales = (): APIAction => {
+export const fetchSales = (): APIThunk => {
   const userId = getUserId();
   
-  return {
+  return apiCall({
     types: [
       REQ_SALE_COMICS_PENDING,
       REQ_SALE_COMICS_SUCCESS,
       REQ_SALE_COMICS_ERROR,
     ],
     callAPI: () => API.get(`/salelist/signups/${userId}`),
-    shouldCallAPI: (state: RootState) => shouldFetchUserSales(state, userId),
+    shouldCallAPI: state => shouldFetchUserSales(state, userId),
     payload: { userId },
-  };
+  });
 };
 
-export const fetchSale = (id: string): APIAction => ({
+export const fetchSale = (id: string): APIThunk => apiCall({
   types: [
     REQ_SALE_COMIC_PENDING,
     REQ_SALE_COMIC_SUCCESS,
     REQ_SALE_COMIC_ERROR,
   ],
   callAPI: () => API.get(`/salelist/${id}`),
-  shouldCallAPI: (state: RootState) => shouldFetchSale(state, id),
+  shouldCallAPI: state => shouldFetchSale(state, id),
   payload: { id },
 });
 
-export const createSale = (sale: Omit<SaleComic, 'id'>): APIAction => {
+export const createSale = (sale: SaleForm): APIThunk => {
   validateSaleComic(sale);
   
   const id = uuidv4();
@@ -150,7 +130,7 @@ export const createSale = (sale: Omit<SaleComic, 'id'>): APIAction => {
   
   console.log('📤 Creating sale with data:', apiData);
   
-  return {
+  return apiCall({
     types: [
       ADD_SALE_COMIC_PENDING,
       ADD_SALE_COMIC_SUCCESS,
@@ -159,12 +139,25 @@ export const createSale = (sale: Omit<SaleComic, 'id'>): APIAction => {
     callAPI: () => API.post('/salelist/', apiData),  // ✅ Send mapped data
     payload: { 
       id,
-      sale: { id, ...sale } as SaleComic,
+      userId: sale.userId,
+      sale: {
+        id,
+        comicBookTitle: sale.comicBookTitle,
+        comicIssue: toNumberOrNull(sale.comicIssue),
+        comicBookVolume: toNumberOrNull(sale.comicBookVolume),
+        comicBookYear: toNumberOrNull(sale.comicBookYear),
+        comicBookPublisher: sale.comicBookPublisher,
+        comicBookCover: sale.comicBookCover || null,
+        type: sale.type,
+        price: sale.price || null,
+        comicCondition: sale.comicCondition || null,
+        saleUsersId: sale.userId,
+      },
     },
-  };
+  });
 };
 
-export const updateSale = (sale: SaleComic): APIAction => {
+export const updateSale = (sale: SaleForm & { id: string }): APIThunk => {
   validateSaleComic(sale);
   
   const {
@@ -195,7 +188,7 @@ export const updateSale = (sale: SaleComic): APIAction => {
     saleUsersId: userId,  // ✅ Map userId → saleUsersId
   };
 
-  return {
+  return apiCall({
     types: [
       UPDATE_SALE_COMIC_PENDING,
       UPDATE_SALE_COMIC_SUCCESS,
@@ -203,10 +196,10 @@ export const updateSale = (sale: SaleComic): APIAction => {
     ],
     callAPI: () => API.put(`/salelist/${id}`, apiData),  // ✅ Send mapped data
     payload: { id },
-  };
+  });
 };
 
-export const deleteSale = (id: string): APIAction => ({
+export const deleteSale = (id: string): APIThunk => apiCall({
   types: [
     DELETE_SALE_COMIC_PENDING,
     DELETE_SALE_COMIC_SUCCESS,

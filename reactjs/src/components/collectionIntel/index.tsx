@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { BeatLoader } from 'react-spinners';
+import { z } from 'zod';
 import API from '../../API';
 import { INSIGHTS_TIMEOUT, SLOW_INSIGHTS_MS } from '../../constants/insights';
 import { getAnonymousUserId } from '../../utils/anonymousUser';
@@ -45,6 +46,39 @@ interface CollectionProps {
   analysisSource: 'ai' | 'fallback';
 }
 
+
+const seriesSchema = z.object({
+  seriesName: z.string(),
+  totalIssues: z.number(),
+  ownedIssues: z.array(z.number()),
+  missingIssues: z.array(z.number()),
+  missingRanges: z.array(z.string()),
+  span: z.object({ first: z.number(), last: z.number() }),
+  completionPercentage: z.number(),
+  pattern: z.enum(['run', 'scattered']),
+  variants: z.number(),
+});
+
+/** The insights reply: { success, data } with the insights in data */
+const insightsReplySchema = z.object({
+  data: z.object({
+    totalComics: z.number(),
+    uniqueIssues: z.number(),
+    variantCopies: z.number(),
+    duplicateCopies: z.number(),
+    unnumberedComics: z.number(),
+    uniqueSeries: z.number(),
+    seriesBreakdown: z.array(seriesSchema),
+    topSeries: z.array(seriesSchema),
+    analysis: z.object({
+      summary: z.string(),
+      highlights: z.array(z.string()),
+      recommendations: z.array(z.object({ series: z.string(), issues: z.array(z.number()), reason: z.string() })),
+      observation: z.string(),
+    }),
+    analysisSource: z.enum(['ai', 'fallback']),
+  }),
+});
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -124,14 +158,13 @@ const CollectionIntel: React.FC = () => {
     setError('');
 
     try {
-      const response = await API.get(`/insights/${userId}`, { timeout: INSIGHTS_TIMEOUT }) as any;
+      const reply = insightsReplySchema.safeParse(
+        await API.get(`/insights/${userId}`, { timeout: INSIGHTS_TIMEOUT })
+      );
 
       // The backend returns { success: true, data: {...} }
-      if (response && response.data) {
-        setInsights(response.data);
-      } else if (response && typeof response === 'object' && 'topSeries' in response) {
-        // Fallback: if response IS the data (no wrapper)
-        setInsights(response);
+      if (reply.success) {
+        setInsights(reply.data.data);
       } else {
         setError('Failed to load insights');
       }

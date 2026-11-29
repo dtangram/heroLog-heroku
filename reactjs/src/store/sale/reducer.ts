@@ -1,4 +1,3 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_SALE_COMICS_PENDING,
   REQ_SALE_COMICS_SUCCESS,
@@ -17,49 +16,40 @@ import {
   DELETE_SALE_COMIC_ERROR,
 } from '../actionTypes';
 
-interface SaleComic {
-  id: string;
-  comicBookTitle: string;
-  comicIssue: string;
-  comicBookVolume: string;
-  comicBookYear: string;
-  comicBookPublisher: string;
-  comicBookCover: string;
-  type: string;
-  price: string;
-  comicCondition: string;
-  userId: string;
-}
+import { parseSale, parseSales, SaleComic } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { RequestStatus, StoreAction } from '../helpers/types';
 
-interface SaleComicState {
+interface SaleComicState extends RequestStatus {
   data: SaleComic;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
 }
 
-interface SalesStateByUser {
+interface SalesStateByUser extends RequestStatus {
   byId: Record<string, SaleComicState>;
   allIds: string[];
-  loadedAt: number;
-  isLoading: boolean;
-  error: string | null;
 }
 
+/** Each seller's listings, by user id */
 export interface SalesState {
   [userId: string]: SalesStateByUser;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    userId?: string;
-    id?: string;
-    sale?: SaleComic;
-  };
-  data?: SaleComic | SaleComic[];
-  err?: string;
-}
+/** A listing with nothing filled in yet, until the API replies */
+const emptySale = (id: string): SaleComic => ({
+  id,
+  comicBookTitle: null,
+  comicIssue: null,
+  comicBookVolume: null,
+  comicBookYear: null,
+  comicBookPublisher: null,
+  comicBookCover: null,
+  type: null,
+  price: null,
+  comicCondition: null,
+  saleUsersId: null,
+});
+
+type Handler = (state: SalesState, action: StoreAction) => SalesState;
 
 const initialUserState: SalesStateByUser = {
   byId: {},
@@ -95,14 +85,12 @@ const updateSaleComicInState = (
 });
 
 // Fetch all sales for a user - PENDING
-const salesPending = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
-  const userState = getUserState(typedState, userId);
+const salesPending = (state: SalesState, action: StoreAction): SalesState => {
+  const { userId = '' } = action.payload || {};
+  const userState = getUserState(state, userId);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       isLoading: true,
@@ -112,18 +100,16 @@ const salesPending = (state: object, action: object): object => {
 };
 
 // Fetch all sales for a user - SUCCESS
-const salesSuccess = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
-  const sales = Array.isArray(typedAction.data) ? typedAction.data : [];
-  const userState = getUserState(typedState, userId);
+const salesSuccess = (state: SalesState, action: StoreAction): SalesState => {
+  const { userId = '' } = action.payload || {};
+  const sales = parseSales(action.data);
+  const userState = getUserState(state, userId);
   const now = Date.now();
 
-  const newById = sales.reduce((acc, sale) => ({
-    ...acc,
-    [sale.id]: createSaleComicState(sale),
-  }), userState.byId);
+  const newById = {
+    ...userState.byId,
+    ...Object.fromEntries(sales.map(sale => [sale.id, createSaleComicState(sale)])),
+  };
 
   const newAllIds = Array.from(new Set([
     ...userState.allIds,
@@ -131,7 +117,7 @@ const salesSuccess = (state: object, action: object): object => {
   ]));
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       byId: newById,
       allIds: newAllIds,
@@ -143,39 +129,35 @@ const salesSuccess = (state: object, action: object): object => {
 };
 
 // Fetch all sales for a user - ERROR
-const salesError = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { userId = '' } = typedAction.payload || {};
-  const userState = getUserState(typedState, userId);
+const salesError = (state: SalesState, action: StoreAction): SalesState => {
+  const { userId = '' } = action.payload || {};
+  const userState = getUserState(state, userId);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       isLoading: false,
-      error: typedAction.err || 'Unknown error',
+      error: errorText(action.err),
     },
   };
 };
 
 // Fetch/Create/Update single sale - PENDING
-const salePending = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { id = '', sale } = typedAction.payload || {};
+const salePending = (state: SalesState, action: StoreAction): SalesState => {
+  const { id = '', sale, userId: owner } = action.payload || {};
   
   // Find the user that contains this sale
-  const userId = sale?.userId || 
-    Object.keys(typedState).find(key => typedState[key].byId[id]) || '';
+  const userId = owner || 
+    Object.keys(state).find(key => state[key].byId[id]) || '';
 
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = getUserState(typedState, userId);
-  const existingSale = userState.byId[id]?.data || sale || {} as SaleComic;
+  const userState = getUserState(state, userId);
+  const existingSale: SaleComic = userState.byId[id]?.data ?? { ...emptySale(id), ...sale };
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: updateSaleComicInState(userState.byId, id, {
@@ -188,37 +170,35 @@ const salePending = (state: object, action: object): object => {
 };
 
 // Fetch/Create single sale - SUCCESS
-const saleSuccess = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
-  const sale = typedAction.data as SaleComic & { saleUsersId?: string };
-  // The API names the owner saleUsersId; the store files sales under userId.
-  // Without this, fetched and updated sales were filed under "undefined",
-  // so the sale list didn't show changes until the page was refreshed.
+const saleSuccess = (state: SalesState, action: StoreAction): SalesState => {
+  const { id = '' } = action.payload || {};
+  // A create replies with just the id, so the listing saved when it was sent stays
+  const sale = parseSale(action.data);
+  // Sales are filed under their seller (saleUsersId in the API)
   const userId =
-    sale?.userId ||
     sale?.saleUsersId ||
-    typedAction.payload?.sale?.userId ||
-    typedAction.payload?.userId ||
+    action.payload?.userId ||
+    Object.keys(state).find(key => state[key].byId[id]) ||
     '';
 
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = getUserState(typedState, userId);
-  const existingData = userState.byId[id]?.data || {};
+  const userState = getUserState(state, userId);
+  const saved = sale ?? userState.byId[id]?.data;
+
+  if (!saved) return state;
 
   const newAllIds = userState.allIds.includes(id)
     ? userState.allIds
     : [...userState.allIds, id];
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: {
         ...userState.byId,
-        [id]: createSaleComicState({ ...existingData, ...sale, userId } as SaleComic),
+        [id]: createSaleComicState(saved),
       },
       allIds: newAllIds,
     },
@@ -226,27 +206,25 @@ const saleSuccess = (state: object, action: object): object => {
 };
 
 // Update single sale - SUCCESS
-const saleSuccessUpdate = (state: object, action: object): object => {
+const saleSuccessUpdate = (state: SalesState, action: StoreAction): SalesState => {
   return saleSuccess(state, action);
 };
 
 // Delete single sale - SUCCESS
-const saleSuccessDelete = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const saleSuccessDelete = (state: SalesState, action: StoreAction): SalesState => {
+  const { id = '' } = action.payload || {};
   
   // Find the user that contains this sale
-  const userId = Object.keys(typedState).find(key => typedState[key].byId[id]);
+  const userId = Object.keys(state).find(key => state[key].byId[id]);
   
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = typedState[userId];
+  const userState = state[userId];
   const { [id]: deletedSale, ...remainingById } = userState.byId;
   const newAllIds = userState.allIds.filter(saleId => saleId !== id);
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: remainingById,
@@ -256,31 +234,29 @@ const saleSuccessDelete = (state: object, action: object): object => {
 };
 
 // Fetch/Create/Update/Delete single sale - ERROR
-const saleError = (state: object, action: object): object => {
-  const typedState = state as SalesState;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const saleError = (state: SalesState, action: StoreAction): SalesState => {
+  const { id = '' } = action.payload || {};
   
   // Find the user that contains this sale
-  const userId = Object.keys(typedState).find(key => typedState[key].byId[id]);
+  const userId = Object.keys(state).find(key => state[key].byId[id]);
   
-  if (!userId) return typedState;
+  if (!userId) return state;
 
-  const userState = typedState[userId];
+  const userState = state[userId];
 
   return {
-    ...typedState,
+    ...state,
     [userId]: {
       ...userState,
       byId: updateSaleComicInState(userState.byId, id, {
         isLoading: false,
-        error: typedAction.err || 'Unknown error',
+        error: errorText(action.err),
       }),
     },
   };
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_SALE_COMICS_PENDING]: salesPending,
   [REQ_SALE_COMICS_SUCCESS]: salesSuccess,
   [REQ_SALE_COMICS_ERROR]: salesError,
@@ -296,6 +272,18 @@ const reducer = createReducer(initialState, {
   [DELETE_SALE_COMIC_PENDING]: salePending,
   [DELETE_SALE_COMIC_SUCCESS]: saleSuccessDelete,
   [DELETE_SALE_COMIC_ERROR]: saleError,
-});
+};
 
-export default reducer as (state: SalesState | undefined, action: Action) => SalesState;
+/** Sale listings, by seller */
+const reducer = (state: SalesState = initialState, action: StoreAction): SalesState => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

@@ -1,4 +1,4 @@
-import { comicsOf, countLabel, issueRange, matchPublisherName, splitEmpty } from '../collection';
+import { comicsOf, countLabel, issueRange, matchPublisherName, splitEmptyPublishers, splitEmptyTitles } from '../collection';
 
 describe('countLabel', () => {
   it.each([
@@ -41,18 +41,29 @@ describe('comicsOf', () => {
   });
 });
 
-describe('splitEmpty', () => {
+describe('splitEmptyTitles', () => {
   const titles = [
-    { name: 'Batman', issueCount: 12 },
-    { name: 'Aquaman', issueCount: 0 },
+    { id: 't1', cbTitle: 'Batman', collectpubId: 'p1', issueCount: 12 },
+    { id: 't2', cbTitle: 'Aquaman', collectpubId: 'p1', issueCount: 0 },
   ];
 
-  it('puts empty items in their own list when others have contents', () => {
-    expect(splitEmpty(titles, title => title.issueCount > 0)).toEqual({ cards: [titles[0]], empty: [titles[1]] });
+  it('puts empty titles in their own list when others have issues', () => {
+    expect(splitEmptyTitles(titles)).toEqual({ cards: [titles[0]], empty: [titles[1]] });
   });
 
-  it('keeps everything as cards when nothing has contents yet', () => {
-    expect(splitEmpty([titles[1]], title => title.issueCount > 0)).toEqual({ cards: [titles[1]], empty: [] });
+  it('keeps everything as cards when nothing has issues yet', () => {
+    expect(splitEmptyTitles([titles[1]])).toEqual({ cards: [titles[1]], empty: [] });
+  });
+});
+
+describe('splitEmptyPublishers', () => {
+  const publishers = [
+    { id: 'p1', publisherName: 'DC Comics', collectpubUsersId: 'u1', titleCount: 3 },
+    { id: 'p2', publisherName: 'Image', collectpubUsersId: 'u1', titleCount: 0 },
+  ];
+
+  it('puts publishers without titles in their own list', () => {
+    expect(splitEmptyPublishers(publishers)).toEqual({ cards: [publishers[0]], empty: [publishers[1]] });
   });
 });
 

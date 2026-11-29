@@ -6,28 +6,7 @@ import {
 } from '../../store/messagings/actions';
 import { fetchUser } from '../../store/signup/actions';
 
-interface Message {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  userSent: string;
-}
-
-interface MessagingData {
-  allIds: string[];
-  byId: Record<string, { data: Message }>;
-  isLoading: boolean;
-}
-
-interface Messagings {
-  [userId: string]: MessagingData;
-}
-
-interface RootState {
-  messagings: Messagings;
-}
+import type { RootState } from '../../store';
 
 function mapStateToProps(state: RootState) {
   const { messagings = {} } = state;

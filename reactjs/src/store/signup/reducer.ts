@@ -1,4 +1,3 @@
-import createReducer from '../helpers/createReducer';
 import {
   REQ_USERS_PENDING,
   REQ_USERS_SUCCESS,
@@ -17,48 +16,35 @@ import {
   DELETE_USER_ERROR,
 } from '../actionTypes';
 
-interface User {
-  id: string;
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  type: string;
-  profilePic: string;
-}
+import { parseId, parseUser, parseUsers, User } from '../entities';
+import { errorText } from '../helpers/errors';
+import type { ActionError, RequestStatus, StoreAction } from '../helpers/types';
 
-interface UserState {
+interface UserState extends RequestStatus {
   data: User;
-  isLoading: boolean;
-  loadedAt: number;
-  error: string | null;
 }
 
-// Update the interface
-interface ErrorItem {
-  field: string;
-  message: string;
-}
-
+/** Field errors stay as a list so the sign-up form can show each one by its field */
 export interface UsersState {
   byId: Record<string, UserState>;
   allIds: string[];
   loadedAt: number;
   isLoading: boolean;
-  error: string | ErrorItem[] | null;
+  error: ActionError | null;
   type: string;
 }
 
-interface Action {
-  type: string;
-  payload?: {
-    userId?: string;
-    id?: string;
-    signup?: User;
-  };
-  data?: User | User[];
-  err?: string | ErrorItem[];
-}
+type Handler = (state: UsersState, action: StoreAction) => UsersState;
+
+const emptyUser = (id: string): User => ({
+  id,
+  firstname: '',
+  lastname: '',
+  username: '',
+  email: '',
+  type: '',
+  profilePic: null,
+});
 
 const initialState: UsersState = {
   byId: {},
@@ -97,35 +83,32 @@ const updateUserInState = (
 };
 
 // Fetch all users - PENDING
-const signupsPending = (state: object, action: object): object => {
-  const typedState = state as UsersState;
+const signupsPending = (state: UsersState, action: StoreAction): UsersState => {
   
   return {
-    ...typedState,
+    ...state,
     isLoading: true,
     error: null,
   };
 };
 
 // Fetch all users - SUCCESS
-const signupsSuccess = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
-  const users = Array.isArray(typedAction.data) ? typedAction.data : [];
+const signupsSuccess = (state: UsersState, action: StoreAction): UsersState => {
+  const users = parseUsers(action.data);
   const now = Date.now();
 
-  const newById = users.reduce((acc, user) => ({
-    ...acc,
-    [user.id]: createUserState(user),
-  }), typedState.byId);
+  const newById = {
+    ...state.byId,
+    ...Object.fromEntries(users.map(user => [user.id, createUserState(user)])),
+  };
 
   const newAllIds = Array.from(new Set([
-    ...typedState.allIds,
+    ...state.allIds,
     ...users.map(user => user.id),
   ]));
 
   return {
-    ...typedState,
+    ...state,
     byId: newById,
     allIds: newAllIds,
     loadedAt: now,
@@ -135,40 +118,28 @@ const signupsSuccess = (state: object, action: object): object => {
 };
 
 // Fetch all users - ERROR
-const signupsError = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
+const signupsError = (state: UsersState, action: StoreAction): UsersState => {
   
   return {
-    ...typedState,
+    ...state,
     isLoading: false,
-    error: typedAction.err || 'Failed to fetch users',
+    error: action.err ?? 'Failed to fetch users',
   };
 };
 
 // Fetch/Create/Update single user - PENDING
-const signupPending = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
-  const { id = '', signup } = typedAction.payload || {};
+const signupPending = (state: UsersState, action: StoreAction): UsersState => {
+  const { id = '', signup } = action.payload || {};
   
-  const existingUser = typedState.byId[id];
-  const userData = existingUser?.data || signup || {
-    id,
-    firstname: '',
-    lastname: '',
-    username: '',
-    email: '',
-    type: '',
-    profilePic: '',
-  } as User;
+  const existingUser = state.byId[id];
+  const userData: User = existingUser?.data ?? { ...emptyUser(id), ...signup, id };
 
   return {
-    ...typedState,
+    ...state,
     isLoading: true,  // ✅ Set top-level loading
     error: null,      // ✅ Clear top-level error
     byId: {
-      ...typedState.byId,
+      ...state.byId,
       [id]: {
         data: userData,
         isLoading: true,
@@ -180,24 +151,29 @@ const signupPending = (state: object, action: object): object => {
 };
 
 // Fetch/Create single user - SUCCESS
-const signupSuccess = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
-  const user = typedAction.data as User;
+const signupSuccess = (state: UsersState, action: StoreAction): UsersState => {
+  // Creating an account replies with just the id the server gave it. What was sent is
+  // stored under the id made for the request, so it moves to the server's id.
+  const createdId = parseId(action.data);
+  const sentId = action.payload?.id;
+  const sent = sentId ? state.byId[sentId]?.data : undefined;
+  const user = parseUser(action.data) ?? (createdId && sent ? { ...sent, id: createdId } : undefined);
   
-  if (!user) return typedState;
+  if (!user) return state;
   
   const { id } = user;
-  const existingData = typedState.byId[id]?.data || {};
+  const existingData = state.byId[id]?.data;
+  const byId = { ...state.byId };
+  if (sentId && sentId !== id) delete byId[sentId];
 
-  const newAllIds = typedState.allIds.includes(id)
-    ? typedState.allIds
-    : [...typedState.allIds, id];
+  const newAllIds = state.allIds.includes(id)
+    ? state.allIds
+    : [...state.allIds, id];
 
   return {
-    ...typedState,
+    ...state,
     byId: {
-      ...typedState.byId,
+      ...byId,
       [id]: createUserState({ ...existingData, ...user }),
     },
     allIds: newAllIds,
@@ -205,24 +181,22 @@ const signupSuccess = (state: object, action: object): object => {
 };
 
 // Update single user - SUCCESS
-const signupSuccessUpdate = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
-  const updatedUser = typedAction.data as User;
+const signupSuccessUpdate = (state: UsersState, action: StoreAction): UsersState => {
+  const { id = '' } = action.payload || {};
+  const updatedUser = parseUser(action.data);
   
-  if (!updatedUser) return typedState;
+  if (!updatedUser) return state;
   
-  const existingData = typedState.byId[id]?.data || {};
+  const existingData = state.byId[id]?.data;
 
-  const newAllIds = typedState.allIds.includes(id)
-    ? typedState.allIds
-    : [...typedState.allIds, id];
+  const newAllIds = state.allIds.includes(id)
+    ? state.allIds
+    : [...state.allIds, id];
 
   return {
-    ...typedState,
+    ...state,
     byId: {
-      ...typedState.byId,
+      ...state.byId,
       [id]: createUserState({ ...existingData, ...updatedUser }),
     },
     allIds: newAllIds,
@@ -230,41 +204,37 @@ const signupSuccessUpdate = (state: object, action: object): object => {
 };
 
 // Delete single user - SUCCESS
-const signupSuccessDelete = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const signupSuccessDelete = (state: UsersState, action: StoreAction): UsersState => {
+  const { id = '' } = action.payload || {};
   
-  const { [id]: _deleted, ...remainingById } = typedState.byId;
-  const newAllIds = typedState.allIds.filter(userId => userId !== id);
+  const { [id]: _deleted, ...remainingById } = state.byId;
+  const newAllIds = state.allIds.filter(userId => userId !== id);
 
   return {
-    ...typedState,
+    ...state,
     byId: remainingById,
     allIds: newAllIds,
   };
 };
 
 // Fetch/Create/Update/Delete single user - ERROR
-const signupError = (state: object, action: object): object => {
-  const typedState = state as UsersState;
-  const typedAction = action as Action;
-  const { id = '' } = typedAction.payload || {};
+const signupError = (state: UsersState, action: StoreAction): UsersState => {
+  const { id = '' } = action.payload || {};
 
   // ✅ ALWAYS set the top-level error, even if user doesn't exist in byId
   const baseState = {
-    ...typedState,
+    ...state,
     isLoading: false,
-    error: typedAction.err || 'Unknown error',  // ✅ Set top-level error
+    error: action.err ?? 'Unknown error',  // ✅ Set top-level error
   };
 
   // If the user exists in byId, also update their individual error
-  if (typedState.byId[id]) {
+  if (state.byId[id]) {
     return {
       ...baseState,
-      byId: updateUserInState(typedState.byId, id, {
+      byId: updateUserInState(state.byId, id, {
         isLoading: false,
-        error: typedAction.err as string || 'Unknown error',
+        error: errorText(action.err),
       }),
     };
   }
@@ -272,7 +242,7 @@ const signupError = (state: object, action: object): object => {
   return baseState;
 };
 
-const reducer = createReducer(initialState, {
+const handlers: Record<string, Handler> = {
   [REQ_USERS_PENDING]: signupsPending,
   [REQ_USERS_SUCCESS]: signupsSuccess,
   [REQ_USERS_ERROR]: signupsError,
@@ -288,6 +258,18 @@ const reducer = createReducer(initialState, {
   [DELETE_USER_PENDING]: signupPending,
   [DELETE_USER_SUCCESS]: signupSuccessDelete,
   [DELETE_USER_ERROR]: signupError,
-});
+};
 
-export default reducer as (state: UsersState | undefined, action: Action) => UsersState;
+/** Accounts looked up or created through sign-up */
+const reducer = (state: UsersState = initialState, action: StoreAction): UsersState => {
+  const handler = handlers[action.type];
+  if (!handler) return state;
+  try {
+    return handler(state, action);
+  } catch (error) {
+    console.error(`Error in reducer handler for action type "${action.type}":`, error);
+    return state;
+  }
+};
+
+export default reducer;

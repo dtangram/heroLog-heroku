@@ -12,10 +12,6 @@ import styles from './styles.module.css';
 import logo from '../../img/logo.png';
 import type { ConnectorProps } from './container';
 
-/**
- * The greeting over the comics collage, with somewhere to go next:
- * the dashboard, collection insights, or the comics for sale below.
- */
 const WelcomeHero = ({ firstname, userId }: { firstname: string; userId: string }) => (
   <article className={styles.welcome}>
     <h1>
@@ -194,13 +190,14 @@ const Home = ({
             price,
             comicCondition
           }) => {
-            const name = comicIssue ? `${comicBookTitle} #${comicIssue}` : comicBookTitle;
+            const title = comicBookTitle ?? '';
+            const name = comicIssue ? `${title} #${comicIssue}` : title;
             const isYours = Boolean(user && saleUsersId === user.id);
 
             return (
               <ComicCard
                 key={id}
-                title={comicBookTitle}
+                title={title}
                 issue={comicIssue}
                 cover={comicBookCover}
                 meta={[

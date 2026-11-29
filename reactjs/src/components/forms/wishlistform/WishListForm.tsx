@@ -3,13 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom';
 import FormErrors from '../../../formErrors';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
-import { WishlistComic } from '../../../store/wishlist/actions';
+import type { WishlistComic } from '../../../store/entities';
+import type { WishlistForm } from '../../../store/wishlist/actions';
 import { ScanResult } from '../../../hooks/useComicScanner';
 import { useFormFields } from '../../../hooks/useFormFields';
 import { useEditRecord } from '../../../hooks/useEditRecord';
 import { useCoverUpload } from '../../../hooks/useCoverUpload';
 import { useCoverScan } from '../../../hooks/useCoverScan';
-import { useFormSubmit } from '../../../hooks/useFormSubmit';
+import { SaveOutcome, useFormSubmit } from '../../../hooks/useFormSubmit';
 import { getSubmitLabel, toCoverType, toFormText } from '../../../utils/forms';
 import CoverPicker from '../../coverPicker/CoverPicker';
 import CoverCredit from '../../coverCredit/CoverCredit';
@@ -23,10 +24,6 @@ import { WISH_LIST_TITLE } from '../../../constants/pageTitles';
 import { usePublisherNames } from '../../../hooks/usePublisherNames';
 import { matchPublisherName } from '../../../utils/collection';
 
-
-interface RouteParams extends Record<string, string | undefined> {
-  id?: string;
-}
 
 interface FormState extends Record<string, string> {
   comicBookTitle: string;
@@ -46,8 +43,8 @@ interface FormErrorsState extends Partial<Record<string, string>> {
 interface WishListFormProps {
   wishlistsById: Record<string, WishlistComic>;
   fetchWishList: (id: string) => void;
-  createWishList: (payload: Omit<WishlistComic, 'id' | 'userId'>) => void;
-  updateWishList: (payload: Partial<WishlistComic> & { id: string }) => void;
+  createWishList: (payload: WishlistForm) => SaveOutcome;
+  updateWishList: (payload: Partial<WishlistForm> & { id: string }) => SaveOutcome;
 }
 
 const INITIAL_FORM_STATE: FormState = {
@@ -63,7 +60,7 @@ const INITIAL_FORM_STATE: FormState = {
 
 const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWishList }: WishListFormProps) => {
   const navigate = useNavigate();
-  const { id } = useParams<RouteParams>();
+  const { id } = useParams();
   const isEditMode = !!id;
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,18 +76,19 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
     handleInputChange,
     handleNumberChange,
     handleTypeChange,
-  } = useFormFields<FormState, FormErrorsState>(INITIAL_FORM_STATE);
+  } = useFormFields(INITIAL_FORM_STATE);
 
   const { comicBookTitle, comicIssue, comicBookVolume, comicBookYear, comicBookPublisher, comicBookCover, type } = formState;
 
   // Load the comic being edited (the one whose id is in the URL) and fill the form
-  useEditRecord<WishlistComic>({
+  const wishlist = id ? wishlistsById[id] : undefined;
+  useEditRecord({
     id,
-    record: id ? wishlistsById[id] : undefined,
+    record: wishlist,
     fetchRecord: fetchWishList,
     inputRef,
-    toFormState: wishlist =>
-      setFormState({
+    toFormState: () =>
+      wishlist && setFormState({
         comicBookTitle: wishlist.comicBookTitle || '',
         comicIssue: toFormText(wishlist.comicIssue),
         comicBookVolume: toFormText(wishlist.comicBookVolume),

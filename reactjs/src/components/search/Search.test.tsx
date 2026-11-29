@@ -2,11 +2,8 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
-import { applyMiddleware, combineReducers, legacy_createStore as createStore } from 'redux';
-import { thunk } from 'redux-thunk';
 import axios from 'axios';
-import callAPI from '../../store/helpers/callAPIMiddleware';
-import wishlists from '../../store/wishlist/reducer';
+import { makeStore } from '../../store';
 import API from '../../API';
 import Search from './Search';
 import { SLOW_SEARCH_MS } from '../../constants/search';
@@ -23,9 +20,14 @@ jest.mock('../../API', () => ({
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 /** A request we resolve by hand, to look at the page while a search is running. */
-const deferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(r => { resolve = r; });
+/** What the mocked axios.get resolves to: a reply body under data */
+interface SearchResponse {
+  data: object;
+}
+
+const deferred = () => {
+  let resolve!: (value: SearchResponse) => void;
+  const promise = new Promise<SearchResponse>(r => { resolve = r; });
   return { promise, resolve };
 };
 
@@ -43,7 +45,7 @@ const collectionResponse = (titles: string[]) => ({
 
 const renderSearch = () =>
   render(
-    <Provider store={createStore(combineReducers({ wishlists }), applyMiddleware(thunk, callAPI as any))}>
+    <Provider store={makeStore()}>
       <MemoryRouter initialEntries={['/search/user-1']}>
         <Routes>
           <Route path="/search/:userId" element={<Search />} />
@@ -64,11 +66,11 @@ describe('Search page while a search runs', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    (mockedAxios.isCancel as unknown as jest.Mock).mockReturnValue(false);
+    jest.mocked(axios.isCancel).mockReturnValue(false);
   });
 
   it('keeps the form visible and shows skeleton cards where results will appear', async () => {
-    const request = deferred<any>();
+    const request = deferred();
     mockedAxios.get.mockReturnValue(request.promise);
     renderSearch();
 
@@ -124,8 +126,8 @@ describe('Search page while a search runs', () => {
   });
 
   it('shows only the newest search when an older one finishes late', async () => {
-    const first = deferred<any>();
-    const second = deferred<any>();
+    const first = deferred();
+    const second = deferred();
     mockedAxios.get.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     renderSearch();
 
@@ -138,8 +140,8 @@ describe('Search page while a search runs', () => {
 
     expect(screen.getByText('Batman #500')).toBeInTheDocument();
     expect(screen.queryByText('Superman #75')).not.toBeInTheDocument();
-    const firstSignal = mockedAxios.get.mock.calls[0][1]?.signal as AbortSignal;
-    expect(firstSignal.aborted).toBe(true);
+    const firstSignal = mockedAxios.get.mock.calls[0][1]?.signal;
+    expect(firstSignal?.aborted).toBe(true);
   });
 });
 
@@ -150,7 +152,7 @@ describe('Switching tabs', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    (mockedAxios.isCancel as unknown as jest.Mock).mockReturnValue(false);
+    jest.mocked(axios.isCancel).mockReturnValue(false);
   });
 
   const claudeResponse = (titles: string[]) => ({
@@ -188,7 +190,7 @@ describe('Search results and the Wish List', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    (mockedAxios.isCancel as unknown as jest.Mock).mockReturnValue(false);
+    jest.mocked(axios.isCancel).mockReturnValue(false);
     localStorage.setItem('id', '11111111-2222-4333-8444-555555555555');
     localStorage.setItem('token', 'test-token');
     // Signed in, so the page loads the wish list: an empty one
@@ -224,8 +226,8 @@ describe('Collection search when the AI service is unavailable', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    (mockedAxios.isCancel as unknown as jest.Mock).mockReturnValue(false);
-    (mockedAxios.isAxiosError as unknown as jest.Mock).mockReturnValue(true);
+    jest.mocked(axios.isCancel).mockReturnValue(false);
+    jest.mocked(axios.isAxiosError).mockReturnValue(true);
     // resetAllMocks also clears the global uuid mock, so give Search an ID directly
     localStorage.setItem('id', '11111111-2222-4333-8444-555555555555');
   });

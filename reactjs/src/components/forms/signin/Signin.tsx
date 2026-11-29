@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, ChangeEvent, FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { z } from 'zod';
 import API from '../../../API';
 import { claimGuestCollection } from '../../../utils/session';
 import FormErrors from '../../../formErrors';
@@ -17,21 +18,20 @@ interface FormErrorsType {
   form?: string;
 }
 
-interface GoogleLoginResponse {
-  token: string;
-  loggedIn: boolean;
-  id: string;
-  email?: string;
-  name?: string;
-  currencyData?: any;
-}
+/** What /auth/googleLogin replies with */
+const googleLoginSchema = z.object({
+  token: z.string().min(1),
+  loggedIn: z.boolean().optional(),
+  id: z.string().min(1),
+  email: z.string().optional(),
+});
 
 interface LoginFormData {
   username: string;
   password: string;
 }
 
-// Google Identity Services types (alternative to declare global)
+// Google Identity Services, which the script loaded below adds to window
 interface GoogleAccounts {
   id: {
     initialize: (config: GoogleInitConfig) => void;
@@ -40,9 +40,14 @@ interface GoogleAccounts {
   };
 }
 
+/** What Google passes to the callback after someone picks an account */
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
 interface GoogleInitConfig {
   client_id: string;
-  callback: (response: any) => void;
+  callback: (response: GoogleCredentialResponse) => void;
 }
 
 interface GoogleButtonConfig {
@@ -55,18 +60,24 @@ interface GoogleButtonConfig {
   width?: number;
 }
 
+declare global {
+  interface Window {
+    /** Only there once the Google Identity Services script has loaded */
+    google?: { accounts?: GoogleAccounts };
+  }
+}
+
 // Helper to safely access Google API
 const getGoogleAccounts = (): GoogleAccounts | null => {
-  return (window as any).google?.accounts || null;
+  return window.google?.accounts || null;
 };
 
 const Signin: React.FC<ConnectorProps> = ({ 
-  users, 
   user, 
   fetchUserProfile, 
   loginUser 
 }) => {
-  const { id } = useParams<{ id?: string }>();
+  const { id } = useParams();
   const navigate = useNavigate();
   
   const [formData, setFormData] = useState<LoginFormData>({
@@ -77,37 +88,11 @@ const Signin: React.FC<ConnectorProps> = ({
   const [formErrors, setFormErrors] = useState<FormErrorsType>({});
   const [isGoogleLoaded, setIsGoogleLoaded] = useState(false);
 
-  // Format response data for display
-  const formatResponseData = useCallback((data: any): string => {
-  try {
-    if (!data) return '';
-    
-    const jsonStr = JSON.stringify(data);
-    
-    // Check length before substring
-    if (jsonStr.length < 16) {
-      return jsonStr;
-    }
-    
-    return jsonStr
-      .substring(16)
-      .replace(/["/{/}/]/gi, '')
-      .replace(/,/gi, '\n')
-      .replace(/:/gi, ': ')
-      .replace(/timestamp/gi, 'Timestamp')
-      .replace(/base/gi, 'Base')
-      .replace(/date/gi, 'Date')
-      .replace(/rates:/gi, 'Rates:\n');
-  } catch (error) {
-    console.error('Error formatting response data:', error);
-    return '';
-  }
-}, []);
 
   // Handle Google credential response
   // Update the handleCredentialResponse function:
 const handleCredentialResponse = useCallback(
-  async (response: any) => {
+  async (response: GoogleCredentialResponse) => {
     if (!response.credential) {
       setFormErrors({ form: 'Google login failed. Please try again.' });
       return;
@@ -116,22 +101,16 @@ const handleCredentialResponse = useCallback(
     try {
       console.log('Sending Google credential to backend...');
       
-      // Type the response
-      const res = await API.post<GoogleLoginResponse>('/auth/googleLogin', {
+      const reply = googleLoginSchema.safeParse(await API.post('/auth/googleLogin', {
         credential: response.credential
-      }) as unknown as GoogleLoginResponse;  // Cast since interceptor unwraps
+      }));
 
-      console.log('Response:', res);
-
-      // Now TypeScript knows the shape
-      const { token, id, email, name, currencyData } = res;
-
-      console.log('Extracted:', { token: !!token, id, email, name });
-
-      if (!token || !id) {
-        console.error('Missing token or id:', { token: !!token, id });
+      if (!reply.success) {
+        console.error('Missing token or id in the Google login reply');
         throw new Error('Invalid response from server');
       }
+
+      const { token, id, email } = reply.data;
 
       console.log('💾 Storing auth data...');
 
@@ -146,18 +125,6 @@ const handleCredentialResponse = useCallback(
         localStorage.setItem('email', email);
       }
       
-      // Only format currency data if it exists
-      if (currencyData) {
-        try {
-          const formattedData = formatResponseData(currencyData);
-          if (formattedData) {
-            localStorage.setItem('data', formattedData);
-          }
-        } catch (formatError) {
-          console.error('Error formatting currency data:', formatError);
-        }
-      }
-
       console.log('Google login successful! Redirecting...');
 
       setTimeout(() => {
@@ -171,7 +138,7 @@ const handleCredentialResponse = useCallback(
       });
     }
   },
-  [formatResponseData]
+  []
 );
 
   // Load Google Identity Services script
@@ -231,7 +198,7 @@ const handleCredentialResponse = useCallback(
   // Initial setup
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    fetchUserProfile(id as string);
+    fetchUserProfile(id);
     console.log('Environment:', process.env.NODE_ENV);
     console.log('API URL:', process.env.REACT_APP_API_URL);
   }, [fetchUserProfile]);
@@ -242,16 +209,6 @@ const handleCredentialResponse = useCallback(
       fetchUserProfile(id);
     }
   }, [id, fetchUserProfile]);
-
-  // Sync form data with users prop
-  useEffect(() => {
-    if (users?.username || users?.password) {
-      setFormData({
-        username: users.username || '',
-        password: users.password || ''
-      });
-    }
-  }, [users]);
 
   // Validate form fields
   const validateFields = useCallback((): boolean => {
@@ -282,7 +239,8 @@ const handleCredentialResponse = useCallback(
       setFormData(prev => ({ ...prev, [name]: value }));
       
       // Clear error for this field when user starts typing
-      if (formErrors[name as keyof FormErrorsType]) {
+      const field = name === 'username' || name === 'password' ? name : null;
+      if (field && formErrors[field]) {
         setFormErrors(prev => ({ ...prev, [name]: undefined }));
       }
     },

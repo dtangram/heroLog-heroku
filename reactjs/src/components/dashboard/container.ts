@@ -2,40 +2,7 @@ import { connect, ConnectedProps } from 'react-redux';
 import { fetchPublishers, deletePublisher } from '../../store/dashboard/actions';
 import Dashboard from './Dashboard';  
 
-interface Publisher {
-  id: string;
-  publisherName: string;
-  /** From the API: how many titles and issues, and the newest cover */
-  titleCount?: number;
-  issueCount?: number;
-  coverUrl?: string | null;
-}
-
-interface PublisherState {
-  byId: Record<string, { data: Publisher }>;
-  allIds: string[];
-  isLoading: boolean;
-}
-
-interface UserData {
-  id: string;
-  firstname: string;
-  lastname: string;
-  username: string;
-  email: string;
-  type: string;
-  profilePic: string;
-}
-
-interface User {
-  data?: UserData;
-  isLoading: boolean;
-}
-
-interface RootState {
-  publishers: PublisherState;
-  userProfile: User;
-}
+import type { RootState } from '../../store';
 
 function mapStateToProps(state: RootState) {
   const { publishers, userProfile } = state;
@@ -60,7 +27,7 @@ const mapDispatchToProps = {
 const connector = connect(mapStateToProps, mapDispatchToProps);
 
 export type ConnectorProps = ConnectedProps<typeof connector>;
-export type { Publisher };
+export type { Publisher } from '../../store/entities';
 
 // ✅ Connect and export
 export default connector(Dashboard);

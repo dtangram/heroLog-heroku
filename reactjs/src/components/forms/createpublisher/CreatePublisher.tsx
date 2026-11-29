@@ -6,7 +6,6 @@ import Link from '../../../link';
 import SuccessDisplay from '../success';
 import { ContainerProps } from './container';
 import { getAnonymousUserId } from '../../../utils/anonymousUser';
-import { APICallResult } from '../../../store/helpers/callAPIMiddleware';
 import styles from './styles.module.css';
 import Breadcrumbs from '../../breadcrumbs';
 import { usePageTitle } from '../../documentTitle';
@@ -23,7 +22,7 @@ const CreatePublisher = ({
   fetchPublisher,
   updatePublisher,
 }: ContainerProps) => {
-  const { id } = useParams<{ id?: string }>();
+  const { id } = useParams();
   const navigate = useNavigate();
   const userId = localStorage.getItem('id') || getAnonymousUserId();
 
@@ -83,11 +82,9 @@ const CreatePublisher = ({
     setSuccessMessage('');
 
     // Wait for the save to finish before saying it worked
-    const result = (id
+    const outcome = await (id
       ? updatePublisher({ id, publisherName: name })
-      : createPublisher({ publisherName: name, collectpubUsersId: userId })) as unknown as
-      Promise<APICallResult> | undefined;
-    const outcome = await result;
+      : createPublisher({ publisherName: name }));
 
     if (outcome && !outcome.ok) {
       setIsSaving(false);

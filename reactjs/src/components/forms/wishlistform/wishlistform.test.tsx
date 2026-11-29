@@ -2,15 +2,20 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
-import { legacy_createStore as createStore } from 'redux';
-
-/** The collector's publishers, for the Publisher suggestions */
-const publisherStore = () =>
-  createStore((state: unknown) => state, {
-    publishers: { byId: { p1: { data: { publisherName: 'DC Comics' } } }, allIds: ['p1'], isLoading: false },
-  } as any);
 import WishListForm from './WishListForm';
 import { mapStateToProps } from './container';
+import { makeStore } from '../../../store';
+import { aPublisher, aWishlistComic, emptyState, loaded } from '../../../test-fixtures';
+
+/** The collector's publishers, for the Publisher suggestions */
+const publishers = {
+  byId: { p1: loaded.publisher(aPublisher({ id: 'p1', publisherName: 'DC Comics' })) },
+  allIds: ['p1'],
+  isLoading: false,
+  loadedAt: 1,
+  error: null,
+};
+const publisherStore = () => makeStore({ publishers });
 
 jest.mock('../../../API');
 jest.mock('../../../utils/anonymousUser', () => ({ getAnonymousUserId: () => 'anonymous-id' }));
@@ -23,7 +28,7 @@ const USER_ID = 'user-1';
 
 // A saved comic as the API returns it: issue, volume and year are numbers,
 // and the owner is wishUsersId (not userId).
-const supermanFromApi = {
+const supermanFromApi = aWishlistComic({
   id: 'comic-superman-25',
   comicBookTitle: 'Superman',
   comicIssue: 25,
@@ -33,13 +38,19 @@ const supermanFromApi = {
   comicBookCover: 'superman-25.jpg',
   type: 'regular',
   wishUsersId: USER_ID,
-  userId: USER_ID,
-};
+});
 
 // The store after the list page loaded Superman #25
 const state = {
+  ...emptyState(),
   wishlists: {
-    [USER_ID]: { byId: { 'comic-superman-25': { data: supermanFromApi, loadedAt: Date.now() } }, allIds: ['comic-superman-25'] },
+    [USER_ID]: {
+      byId: { 'comic-superman-25': loaded.wishlistComic(supermanFromApi) },
+      allIds: ['comic-superman-25'],
+      isLoading: false,
+      loadedAt: 1,
+      error: null,
+    },
   },
 };
 
@@ -53,7 +64,7 @@ const renderForm = (path: string, route: string) => {
     <Provider store={publisherStore()}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path={route} element={<WishListForm {...(mapStateToProps(state as any) as any)} {...(actions as any)} />} />
+          <Route path={route} element={<WishListForm {...mapStateToProps(state)} {...actions} />} />
         </Routes>
       </MemoryRouter>
     </Provider>

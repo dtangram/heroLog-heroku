@@ -8,6 +8,9 @@ import * as anonymousUserModule from '../../utils/anonymousUser';
 jest.mock('../../API');
 jest.mock('../../utils/anonymousUser');
 
+/** The API sends the insights as { success, data } */
+const insightsReply = (data: object) => ({ success: true, data });
+
 describe('CollectionInsights', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -77,7 +80,7 @@ describe('CollectionInsights', () => {
   };
 
   it('displays insights when data is loaded', async () => {
-    (API.get as jest.Mock).mockResolvedValue(mockInsights);
+    (API.get as jest.Mock).mockResolvedValue(insightsReply(mockInsights));
 
     render(<CollectionInsights />);
 
@@ -93,7 +96,7 @@ describe('CollectionInsights', () => {
   });
 
   it('shows owned issues for a scattered series instead of a misleading gap count', async () => {
-    (API.get as jest.Mock).mockResolvedValue(mockInsights);
+    (API.get as jest.Mock).mockResolvedValue(insightsReply(mockInsights));
 
     render(<CollectionInsights />);
 
@@ -107,7 +110,7 @@ describe('CollectionInsights', () => {
   });
 
   it('labels a summary built from data when AI analysis is unavailable', async () => {
-    (API.get as jest.Mock).mockResolvedValue({ ...mockInsights, analysisSource: 'fallback' });
+    (API.get as jest.Mock).mockResolvedValue(insightsReply({ ...mockInsights, analysisSource: 'fallback' }));
 
     render(<CollectionInsights />);
 
@@ -144,7 +147,7 @@ describe('CollectionInsights', () => {
       missingIssues: [7],
       missingRanges: ['#7'],
     };
-    (API.get as jest.Mock).mockResolvedValue({ ...mockInsights, topSeries: [run] });
+    (API.get as jest.Mock).mockResolvedValue(insightsReply({ ...mockInsights, topSeries: [run] }));
 
     render(<CollectionInsights />);
 
@@ -165,7 +168,7 @@ describe('CollectionInsights', () => {
       missingIssues: [],
       missingRanges: [],
     };
-    (API.get as jest.Mock).mockResolvedValue({ ...mockInsights, topSeries: [shortRun] });
+    (API.get as jest.Mock).mockResolvedValue(insightsReply({ ...mockInsights, topSeries: [shortRun] }));
 
     render(<CollectionInsights />);
 
@@ -175,10 +178,10 @@ describe('CollectionInsights', () => {
   });
 
   it('shows highlights as a list', async () => {
-    (API.get as jest.Mock).mockResolvedValue({
+    (API.get as jest.Mock).mockResolvedValue(insightsReply({
       ...mockInsights,
       analysis: { ...mockInsights.analysis, highlights: ['First point.', 'Second point.'] },
-    });
+    }));
 
     render(<CollectionInsights />);
 
@@ -199,7 +202,7 @@ describe('CollectionInsights', () => {
   it('recovers from an error with Try again', async () => {
     (API.get as jest.Mock)
       .mockRejectedValueOnce(new Error('timeout'))
-      .mockResolvedValueOnce(mockInsights);
+      .mockResolvedValueOnce(insightsReply(mockInsights));
 
     render(<CollectionInsights />);
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
@@ -209,7 +212,7 @@ describe('CollectionInsights', () => {
   });
 
   it('gives the analysis longer than the site-wide 15 second timeout', async () => {
-    (API.get as jest.Mock).mockResolvedValue(mockInsights);
+    (API.get as jest.Mock).mockResolvedValue(insightsReply(mockInsights));
 
     render(<CollectionInsights />);
 
@@ -231,7 +234,7 @@ describe('CollectionInsights', () => {
       analysisSource: 'fallback',
     };
 
-    (API.get as jest.Mock).mockResolvedValue(mockEmptyInsights);
+    (API.get as jest.Mock).mockResolvedValue(insightsReply(mockEmptyInsights));
 
     render(<CollectionInsights />);
 

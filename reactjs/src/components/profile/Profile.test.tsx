@@ -5,26 +5,38 @@ import Profile from './Profile';
 import { selectProfileStats } from './container';
 import type { ConnectorProps, ProfileStats } from './container';
 import { showAlert, showConfirm } from '../dialog';
+import type { User } from '../../store/entities';
+import { aPublisher, aUser, emptyState, loaded } from '../../test-fixtures';
 
 jest.mock('../dialog', () => ({ showAlert: jest.fn(async () => undefined), showConfirm: jest.fn() }));
 
 const USER_ID = '11111111-2222-4333-8444-555555555555';
 
-const douglas = {
+const douglas = aUser({
   id: USER_ID,
   firstname: 'Douglas',
   lastname: 'Angram',
   username: 'dtangram',
   email: 'dtangram@example.com',
   profilePic: '/douglas.jpg',
-};
+});
 
 const STATS: ProfileStats = { publishers: 2, titles: 6, issues: 48, forSale: 3, wishList: 1 };
 
 const fetchers = { fetchPublishers: jest.fn(), fetchSales: jest.fn(), fetchWishlists: jest.fn() };
 const deleteUser = jest.fn();
 
-const showProfile = (overrides: Partial<typeof douglas> = {}, stats: ProfileStats = STATS) =>
+const profileProps = (overrides: Partial<ConnectorProps>): ConnectorProps => ({
+  signups: [douglas],
+  fetchUser: jest.fn(),
+  deleteUser,
+  isLoading: false,
+  stats: STATS,
+  ...fetchers,
+  ...overrides,
+});
+
+const showProfile = (overrides: Partial<User> = {}, stats: ProfileStats = STATS) =>
   render(
     <MemoryRouter initialEntries={[`/profile/${USER_ID}`]}>
       <Routes>
@@ -32,14 +44,7 @@ const showProfile = (overrides: Partial<typeof douglas> = {}, stats: ProfileStat
           path="/profile/:id"
           element={
             <Profile
-              {...({
-                signups: [{ ...douglas, ...overrides }],
-                fetchUser: jest.fn(),
-                deleteUser,
-                isLoading: false,
-                stats,
-                ...fetchers,
-              } as unknown as ConnectorProps)}
+              {...profileProps({ signups: [{ ...douglas, ...overrides }], stats })}
             />
           }
         />
@@ -117,14 +122,19 @@ describe('Profile', () => {
 
 describe('selectProfileStats', () => {
   const state = {
-    userProfile: { isLoading: false, error: null },
+    ...emptyState(),
     publishers: {
-      byId: { a: { data: { titleCount: 4, issueCount: 37 } }, b: { data: { titleCount: 2, issueCount: 11 } } },
+      byId: {
+        a: loaded.publisher(aPublisher({ id: 'a', titleCount: 4, issueCount: 37 })),
+        b: loaded.publisher(aPublisher({ id: 'b', titleCount: 2, issueCount: 11 })),
+      },
       allIds: ['a', 'b'],
       isLoading: false,
+      loadedAt: 1,
+      error: null,
     },
-    sales: { [USER_ID]: { allIds: ['s1', 's2'], isLoading: false } },
-    wishlists: { [USER_ID]: { allIds: [], isLoading: false } },
+    sales: { [USER_ID]: { byId: {}, allIds: ['s1', 's2'], isLoading: false, loadedAt: 1, error: null } },
+    wishlists: { [USER_ID]: { byId: {}, allIds: [], isLoading: false, loadedAt: 1, error: null } },
   };
 
   it('adds up titles and issues across publishers and counts listings', () => {
@@ -132,7 +142,7 @@ describe('selectProfileStats', () => {
   });
 
   it('reports null for anything not loaded yet', () => {
-    expect(selectProfileStats({ userProfile: state.userProfile }, USER_ID)).toEqual({
+    expect(selectProfileStats(emptyState(), USER_ID)).toEqual({
       publishers: null,
       titles: null,
       issues: null,

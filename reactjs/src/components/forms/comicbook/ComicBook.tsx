@@ -15,19 +15,12 @@ import { getSubmitLabel, toCoverType, toFormText } from '../../../utils/forms';
 import CoverPicker from '../../coverPicker/CoverPicker';
 import styles from './styles.module.css';
 import { saveUnlessDuplicate } from '../../../utils/duplicates';
+import type { ComicBookForm } from '../../../store/comicbooklistissues/actions';
 import Breadcrumbs from '../../breadcrumbs';
 import CoverTypeField from '../coverType';
 import { usePageTitle } from '../../documentTitle';
 import { COMIC_SCAN_FIELDS } from '../../../constants/covers';
 import { MAX_YEAR_LENGTH, MIN_YEAR } from '../../../constants/forms';
-
-interface RouteParams extends Record<string, string | undefined> {
-  id?: string;
-  coboTitleId?: string;
-  cbTitle?: string;
-  pubId?: string;
-  publisherName?: string;
-}
 
 interface FormState extends Record<string, string> {
   title: string;
@@ -48,8 +41,6 @@ interface FormErrorsState extends Partial<Record<string, string>> {
   titleID?: string;
   year?: string;
 }
-
-type ComicBookRecord = ContainerProps['comicBooksById'][string];
 
 const INITIAL_FORM_STATE: FormState = {
   title: '',
@@ -74,7 +65,7 @@ const ComicBookComponent = ({
   updateComicBook,
 }: ContainerProps) => {
   const navigate = useNavigate();
-  const { id, coboTitleId, cbTitle, pubId, publisherName } = useParams<RouteParams>();
+  const { id, coboTitleId, cbTitle, pubId, publisherName } = useParams();
   const inputRef = useRef<HTMLInputElement>(null);
   const userId = localStorage.getItem('id') || getAnonymousUserId();
   const listUrl = `/dashboard/${userId}/${pubId}/${publisherName}/${coboTitleId}/${cbTitle}/comicbooklistissues`;
@@ -88,7 +79,7 @@ const ComicBookComponent = ({
     handleInputChange,
     handleNumberChange,
     handleTypeChange,
-  } = useFormFields<FormState, FormErrorsState>(INITIAL_FORM_STATE);
+  } = useFormFields(INITIAL_FORM_STATE);
 
   useEffect(() => {
     if (!coboTitleId && !id) {
@@ -97,13 +88,14 @@ const ComicBookComponent = ({
   }, [id, coboTitleId]);
 
   // Load the comic being edited (the one whose id is in the URL) and fill the form
-  useEditRecord<ComicBookRecord>({
+  const comicbook = id ? comicBooksById[id] : undefined;
+  useEditRecord({
     id,
-    record: id ? comicBooksById[id] : undefined,
+    record: comicbook,
     fetchRecord: fetchComicBook,
     inputRef,
-    toFormState: comicbook =>
-      setFormState({
+    toFormState: () =>
+      comicbook && setFormState({
         title: comicbook.title || '',
         comicIssue: toFormText(comicbook.comicIssue),
         author: comicbook.author || '',
@@ -186,15 +178,18 @@ const ComicBookComponent = ({
   };
 
   const saveComicBook = () => {
-    const comicBookData = {
-      ...formState,
+    const comicBookData: ComicBookForm = {
       title: formState.title.trim(),
+      comicIssue: formState.comicIssue,
       author: formState.author.trim(),
       penciler: formState.penciler.trim(),
       coverartist: formState.coverartist.trim(),
       inker: formState.inker.trim(),
-      titleID: coboTitleId!,
-      comicBookTitle: cbTitle || '',
+      volume: formState.volume,
+      year: formState.year,
+      type: formState.type,
+      comicBookCover: formState.comicBookCover,
+      titleID: coboTitleId,
     };
     // If this issue is already in the list, ask before saving a second copy
     return saveUnlessDuplicate(allowDuplicate =>
