@@ -70,7 +70,7 @@
   padding: 0 5%;
 }
 
-.wrapper form > article > fieldset figure{
+.wrapper form > figure{
   display: none;
   height: auto;
   margin: 0 0 20px;
@@ -79,7 +79,9 @@
   width: 100%;
 }
 
-.wrapper form > article > fieldset figure img{
+.wrapper form > figure img{
+  height: auto;
+  max-width: 100%;
   width: 300px;
 }
 
