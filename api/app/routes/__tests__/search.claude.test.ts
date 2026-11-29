@@ -9,6 +9,15 @@ jest.mock('@anthropic-ai/sdk', () => jest.fn().mockImplementation(() => ({ messa
 const query = jest.fn();
 jest.mock('pg', () => ({ Pool: jest.fn().mockImplementation(() => ({ query })) }));
 
+// Saved lists: none saved unless a test says so
+const readSearchResults = jest.fn();
+const saveSearchResults = jest.fn();
+jest.mock('../../services/searchCache', () => ({
+  ...jest.requireActual('../../services/searchCache'),
+  readSearchResults: (key: string) => readSearchResults(key),
+  saveSearchResults: (key: string, json: string) => saveSearchResults(key, json),
+}));
+
 const embed = jest.fn();
 jest.mock('openai', () => jest.fn().mockImplementation(() => ({ embeddings: { create: embed } })));
 
@@ -43,6 +52,8 @@ const thinkingFirst = {
 
 beforeEach(() => {
   create.mockReset();
+  readSearchResults.mockReset().mockResolvedValue(null);
+  saveSearchResults.mockReset().mockResolvedValue(undefined);
   query.mockReset().mockResolvedValue({ rows: [] });
   embed.mockReset().mockResolvedValue({ data: [{ embedding: [0.1, 0.2] }] });
 });
@@ -62,7 +73,7 @@ it('All Comics shows the comics when the reply starts with a thinking block', as
   expect(create.mock.calls[0][0].model).toBe('claude-haiku-5-5');
 });
 
-it('Find Missing tells Claude what is owned and shows only the comics that are missing', async () => {
+it('Find Missing shows only the comics in the list that are missing', async () => {
   create.mockResolvedValue(thinkingFirst);
   query.mockResolvedValue({ rows: [{ cbTitle: 'Batman', comicIssue: '497' }, { cbTitle: 'Batman', comicIssue: '49' }] });
 
@@ -71,10 +82,65 @@ it('Find Missing tells Claude what is owned and shows only the comics that are m
   expect(res.status).toBe(200);
   // #497 is owned so it's left out; owning #49 doesn't hide #492
   expect(res.body.results.map((r: Result) => [r.title, r.already_owned])).toEqual([['Batman #492', false]]);
+});
+
+it('asks for the reading order and defines each group, with the group in the example', async () => {
+  create.mockResolvedValue(thinkingFirst);
+
+  await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
 
   const prompt = create.mock.calls[0][0].messages[0].content;
-  expect(prompt).toContain('Batman: #497, #49');
-  expect(prompt).toContain('in publication order');
+  expect(prompt).toContain('official reading order');
+  expect(prompt).toContain('whatever series it ran in');
+  expect(prompt).toContain('"group": "Main story"');
+});
+
+it('saves the first list and shows the saved one next time, without asking Claude again', async () => {
+  create.mockResolvedValue(thinkingFirst);
+
+  await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
+  expect(saveSearchResults).toHaveBeenCalledTimes(1);
+  const [key, json] = saveSearchResults.mock.calls[0];
+
+  readSearchResults.mockResolvedValue(JSON.parse(json));
+  create.mockReset();
+  const again = await request(app).get('/api/search/search-all').query({ q: '  KNIGHTFALL   saga ' });
+
+  expect(create).not.toHaveBeenCalled();
+  expect(readSearchResults).toHaveBeenLastCalledWith(key);
+  expect(again.body.results.map((r: Result) => r.title)).toEqual(['Batman #492', 'Batman #497']);
+});
+
+it('All Comics and Find Missing use the same saved list, so their groups agree', async () => {
+  readSearchResults.mockResolvedValue([
+    { title: 'Batman #497', group: 'Main story' },
+    { title: 'Detective Comics #659', group: 'Main story' },
+    { title: 'Robin #1', group: 'Tie-in' },
+  ]);
+  query.mockResolvedValue({ rows: [{ cbTitle: 'Batman', comicIssue: '497' }] });
+
+  const all = await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
+  const missing = await request(app).get('/api/search/search-missing/user-1').query({ q: 'Knightfall saga' });
+
+  expect(create).not.toHaveBeenCalled();
+  expect(all.body.results.map((r: Result) => [r.title, r.group])).toEqual([
+    ['Batman #497', 'Main story'],
+    ['Detective Comics #659', 'Main story'],
+    ['Robin #1', 'Tie-in'],
+  ]);
+  expect(missing.body.results.map((r: Result) => [r.title, r.group])).toEqual([
+    ['Detective Comics #659', 'Main story'],
+    ['Robin #1', 'Tie-in'],
+  ]);
+  expect(missing.body.owned_counts).toEqual({ 'Main story': 1 });
+});
+
+it('does not save an empty answer, so the next search asks again', async () => {
+  create.mockResolvedValue({ content: [{ type: 'text', text: '[]' }], stop_reason: 'end_turn' });
+
+  await request(app).get('/api/search/search-all').query({ q: 'no such comic' });
+
+  expect(saveSearchResults).not.toHaveBeenCalled();
 });
 
 it('Find Missing drops a comic Claude lists twice', async () => {

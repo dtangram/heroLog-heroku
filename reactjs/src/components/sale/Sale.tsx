@@ -86,7 +86,7 @@ const Sale = ({
   // Early return for loading state
   if (isLoading) {
     return (
-      <div id="cbSale">
+      <article id="cbSale">
         <h1>
           Your Comics for Sale
           <span className="graphic" aria-hidden="true" />
@@ -101,7 +101,7 @@ const Sale = ({
           </section>
         </h2>
 
-        <div className="cbList">
+        <article className="cbList">
           <section>
             <article>
               <article className="loadMessageWrap">
@@ -116,15 +116,15 @@ const Sale = ({
               </article>
             </article>
           </section>
-        </div>
-      </div>
+        </article>
+      </article>
     );
   }
 
   // Early return for empty state
   if (currentSales.length === 0) {
     return (
-      <div id="cbSale">
+      <article id="cbSale">
         <h1>
           Your Comics for Sale
           <span className="graphic" aria-hidden="true" />
@@ -139,7 +139,7 @@ const Sale = ({
           </section>
         </h2>
 
-        <div className="cbList">
+        <article className="cbList">
           <section>
             <article>
               <Empty
@@ -149,14 +149,14 @@ const Sale = ({
               />
             </article>
           </section>
-        </div>
-      </div>
+        </article>
+      </article>
     );
   }
 
   // Main render with sales list
   return (
-    <div id="cbSale">
+    <article id="cbSale">
       <h1>
         Your Comics for Sale
         <span className="graphic" aria-hidden="true" />
@@ -171,7 +171,7 @@ const Sale = ({
         </section>
       </h2>
 
-      <div className="cbList">
+      <article className="cbList">
         <ComicCardGrid label="Your comics for sale">
           {currentSales.map(({
             id,
@@ -199,8 +199,8 @@ const Sale = ({
             />
           ))}
         </ComicCardGrid>
-      </div>
-    </div>
+      </article>
+    </article>
   );
 };
 

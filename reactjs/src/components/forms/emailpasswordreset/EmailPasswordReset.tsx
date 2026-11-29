@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import { EMAIL_REGEX } from '../../../constants/forms';
 import SuccessDisplay from '../success';
 import styles from './styles.module.css';
 import { ContainerProps } from './container';
 
-interface FormErrorsState {
+type FormErrorsState = {
   email: string;
-  validToken?: string;
-}
+  /** A request that failed */
+  form?: string;
+};
 
 
 const EmailPasswordReset = ({
@@ -36,8 +37,7 @@ const EmailPasswordReset = ({
     const isEmailValid = EMAIL_REGEX.test(email);
    
     setFormErrors({
-      email: isEmailValid ? '' : 'Email is invalid',
-      validToken: !email || !isEmailValid ? 'Email is not found' : '',
+      email: isEmailValid ? '' : 'Enter a valid email address, like name@example.com',
     });
    
     return isEmailValid && email.length > 0;
@@ -53,14 +53,20 @@ const EmailPasswordReset = ({
     }
 
     try {
-      await emailPasswordResetUser({ email });  // Fixed: correct casing
-      setSuccessMessage('success');
+      const outcome = await emailPasswordResetUser({ email });
+      if (outcome && !outcome.ok) {
+        setFormErrors({ email: '', form: `The reset email wasn't sent: ${outcome.error}` });
+        return;
+      }
+      // The API says the same whether or not the email has an account
+      setSuccessMessage(`If an account uses ${email}, we've sent it a link to reset your password.`);
     } catch (error) {
       console.error('Email reset error:', error);
+      setFormErrors({ email: '', form: "The reset email wasn't sent. Please try again." });
     }
   };
 
-  const showSuccess = !formErrors.email && successMessage === 'success';
+  const showSuccess = !formErrors.email && Boolean(successMessage);
 
   return (
     <article id="emailpassReset" className={styles.signupMain}>
@@ -73,12 +79,10 @@ const EmailPasswordReset = ({
           />
         </h1>
 
-        <div>
-          {showSuccess && <SuccessDisplay variant="email" />}
-        </div>
+        {showSuccess && <SuccessDisplay message={successMessage} />}
 
-        <form method="POST" onSubmit={handleSubmit}>
-          {successMessage !== 'success' && <FormErrors formErrors={formErrors} />}
+        <form method="POST" onSubmit={handleSubmit} noValidate>
+          <FormError message={formErrors.form} />
 
           <fieldset>
             <label htmlFor="email">
@@ -86,6 +90,7 @@ const EmailPasswordReset = ({
               <input
                 ref={inputRef}
                 id="email"
+                {...errorProps('email', formErrors)}
                 className={styles.inputBorder}
                 type="email"
                 name="email"
@@ -94,6 +99,7 @@ const EmailPasswordReset = ({
                 required
               />
             </label>
+            <FieldError field="email" errors={formErrors} />
           </fieldset>
 
           <input

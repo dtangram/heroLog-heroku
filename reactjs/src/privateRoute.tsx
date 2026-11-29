@@ -55,7 +55,7 @@ const PrivateRouteHandler = ({
   }, [signins]);
 
   if (user?.isLoading || loading) {
-    return <div>Loading...</div>;
+    return <p role="status">Loading…</p>;
   }
 
   if (!user || !user.data) {

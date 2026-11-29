@@ -97,11 +97,6 @@
   top: 0;
 }
 
-.wrapper form div:nth-child(1) p{
-  background: #770422;
-  color: #FFF;
-}
-
 .googleBTN{
   background-color: rgba(64, 87, 109, .07) !important;
   color: rgba(3, 3, 3, 1) !important;
@@ -149,7 +144,7 @@
   color: #770422;
   display: block;
   float: none;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   /* margin-bottom: 25px; */
 }
 
@@ -228,7 +223,7 @@
 }
 
 .wrapper form p a{
-  font-size: 1.3rem;
+  font-size: 1.4rem;
 }
 
 .signBCK{

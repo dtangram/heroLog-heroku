@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import API from '../../../API';
 import { claimGuestCollection } from '../../../utils/session';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import { MIN_PASSWORD_LENGTH, MIN_USERNAME_LENGTH } from '../../../constants/forms';
 import type { ConnectorProps } from './container';
 import styles from './styles.module.css';
@@ -11,12 +11,12 @@ import styles from './styles.module.css';
 // Constants
 
 // Types
-interface FormErrorsType {
+type FormErrorsType = {
   username?: string;
   password?: string;
-  validToken?: string;
+  /** A sign-in that failed, shown above the fields */
   form?: string;
-}
+};
 
 /** What /auth/googleLogin replies with */
 const googleLoginSchema = z.object({
@@ -181,16 +181,16 @@ const handleCredentialResponse = useCallback(
     });
 
     // Render the button with custom styling
-    const buttonDiv = document.getElementById('googleSignInButton');
-    if (buttonDiv) {
-      googleAccounts.id.renderButton(buttonDiv, {
+    const buttonHolder = document.getElementById('googleSignInButton');
+    if (buttonHolder) {
+      googleAccounts.id.renderButton(buttonHolder, {
         type: 'standard',
         theme: 'outline',
         size: 'large',
         text: 'signin_with',
         shape: 'rectangular',
         logo_alignment: 'left',
-        width: buttonDiv.offsetWidth || 300,
+        width: buttonHolder.offsetWidth || 300,
       });
     }
   }, [isGoogleLoaded, handleCredentialResponse]);
@@ -257,11 +257,16 @@ const handleSubmit = useCallback(
     }
 
     try {
-      // Await the login action
-      await loginUser({
+      const outcome = await loginUser({
         username: formData.username,
         password: formData.password
       });
+
+      // The API's own reason ("Invalid username or password"), shown right away
+      if (outcome && !outcome.ok) {
+        setFormErrors({ form: outcome.error || 'Incorrect username and/or password' });
+        return;
+      }
 
       // Token is now in localStorage after successful login
       const token = localStorage.getItem('token');
@@ -271,11 +276,7 @@ const handleSubmit = useCallback(
           window.location.href = '/';
         }, 800);
       } else {
-        setTimeout(() => {
-          setFormErrors({
-            form: 'Login failed. Please try again.'  // Changed from validToken to form
-          });
-        }, 3000);
+        setFormErrors({ form: 'Login failed. Please try again.' });
       }
     } catch (error) {
       // Login failed - show error
@@ -306,13 +307,11 @@ const handleSubmit = useCallback(
           />
         </h1>
 
-        <form method="POST" onSubmit={handleSubmit}>
-          <FormErrors formErrors={formErrors} />
+        <form method="POST" onSubmit={handleSubmit} noValidate>
+          <FormError message={formErrors.form} />
 
           <fieldset>
-            <div className={styles.googleBTN}>
-              <div id="googleSignInButton" style={{ width: '100%' }} />
-            </div>
+            <section id="googleSignInButton" className={styles.googleBTN} />
 
             <section className={styles.orSec}>
               <hr />
@@ -329,10 +328,10 @@ const handleSubmit = useCallback(
                 name="username"
                 value={formData.username}
                 onChange={handleInputChange}
-                aria-invalid={!!formErrors.username}
-                aria-describedby={formErrors.username ? 'username-error' : undefined}
+                {...errorProps('username', formErrors)}
               />
             </label>
+            <FieldError field="username" errors={formErrors} />
 
             <label htmlFor="password">
               Password
@@ -343,10 +342,10 @@ const handleSubmit = useCallback(
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
-                aria-invalid={!!formErrors.password}
-                aria-describedby={formErrors.password ? 'password-error' : undefined}
+                {...errorProps('password', formErrors)}
               />
             </label>
+            <FieldError field="password" errors={formErrors} />
           </fieldset>
 
           <input

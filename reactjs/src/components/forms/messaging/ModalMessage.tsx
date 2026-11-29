@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import { MAX_MESSAGE_LENGTH, MIN_MESSAGE_LENGTH } from '../../../constants/forms';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import styles from './styles.module.css';
 import { ContainerProps } from './container';
 
-interface FormErrorsState {
+type FormErrorsState = {
   message: string;
-}
+  /** A send that failed */
+  form?: string;
+};
 
 
 const ModalMessage = ({
@@ -113,9 +115,14 @@ const ModalMessage = ({
     };
 
     try {
-      await createMessaging(messageData);
-      
-      setSuccessMessage('success');
+      const outcome = await createMessaging(messageData);
+      if (outcome && !outcome.ok) {
+        setFormErrors({ message: '', form: `Your message wasn't sent: ${outcome.error}` });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      setSuccessMessage(`Your message about ${newSubject} was sent.`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       console.error('Message send error:', error);
@@ -124,7 +131,7 @@ const ModalMessage = ({
 
   const name = messaging?.name || username || '';
   const email = messaging?.email || userEmail || '';
-  const showSuccess = !formErrors.message && successMessage === 'success';
+  const showSuccess = !formErrors.message && Boolean(successMessage);
   const hasIssueNumber = comicIssue && comicIssue !== 'null';
 
   return (
@@ -152,11 +159,11 @@ const ModalMessage = ({
       )}
 
       <article className={styles.cbList}>
-        {showSuccess && <SuccessDisplay />}
+        {showSuccess && <SuccessDisplay message={successMessage} />}
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
+          <form method="POST" onSubmit={handleSubmit} noValidate>
+            <FormError message={formErrors.form} />
 
             <article>
               <fieldset>
@@ -187,6 +194,8 @@ const ModalMessage = ({
                 <textarea
                   ref={inputRef}
                   id="message"
+                  {...errorProps('message', formErrors)}
+                  aria-label="Message"
                   name="message"
                   value={message}
                   onChange={handleInputChange}
@@ -196,6 +205,7 @@ const ModalMessage = ({
                   maxLength={MAX_MESSAGE_LENGTH}
                   required
                 />
+                <FieldError field="message" errors={formErrors} />
               </fieldset>
             </article>
 

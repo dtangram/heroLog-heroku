@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, ChangeEvent, FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import styles from './styles.module.css';
@@ -14,21 +14,27 @@ import { passwordProblem } from '../../../utils/password';
 import { EMAIL_REGEX, MIN_NAME_LENGTH } from '../../../constants/forms';
 import { MAX_IMAGE_SIZE, VALID_IMAGE_EXTENSIONS } from '../../../constants/uploads';
 import { signUpload } from '../../../utils/uploads';
+import type { SaveOutcome } from '../../../store/helpers/apiCall';
 import type { User } from '../../../store/entities';
 import type { SignupForm } from '../../../store/signup/actions';
 
-interface FormErrorsType {
+/** The fields checked as they're typed */
+type ProfileField = 'firstname' | 'lastname' | 'username' | 'email' | 'password';
+
+type FormErrorsType = {
   firstname: string;
   lastname: string;
   username: string;
   email: string;
   password: string;
-}
+  /** A save that failed */
+  form?: string;
+};
 
 interface ProfileFormProps {
   signup: User;
   fetchUser: (id: string) => void;
-  updateUser: (user: SignupForm & { id: string }) => void;
+  updateUser: (user: SignupForm & { id: string }) => SaveOutcome;
 }
 
 
@@ -84,7 +90,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
     }
   }, [signup]);
 
-  const validateField = useCallback((fieldName: keyof FormErrorsType, value: string): string => {
+  const validateField = useCallback((fieldName: ProfileField, value: string): string => {
     const validations = {
       firstname: value.length >= MIN_NAME_LENGTH ? '' : 'First name is required',
       lastname: value.length >= MIN_NAME_LENGTH ? '' : 'Last name is required',
@@ -151,7 +157,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   }, []);
 
-  const handleSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const isValid = validateAllFields();
@@ -171,8 +177,14 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
       profilePic: formData.profilePic
     };
 
-    updateUser(updatedUser);
-    setSuccessMessage('success');
+    const outcome = await updateUser(updatedUser);
+    if (outcome && !outcome.ok) {
+      setFormErrors(prev => ({ ...prev, form: `Your profile wasn't saved: ${outcome.error}` }));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setSuccessMessage('Saved your profile.');
     setTimeout(() => {
       window.location.href = {  pathname: `/profile/${userId}` }.pathname;
       navigate(`/profile/${userId}`);
@@ -183,7 +195,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
   // The same words for the heading and the browser tab
   const pageTitle = 'Edit Profile';
   usePageTitle(pageTitle);
-  const hasNoErrors = Object.values(formErrors).every(error => error.length === 0);
+  const hasNoErrors = Object.values(formErrors).every(error => !error);
 
   return (
     <>
@@ -195,11 +207,11 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
         </h1>
 
         <article className={styles.cbList}>
-          {hasNoErrors && successMessage === 'success' && <SuccessDisplay />}
+          {hasNoErrors && successMessage && <SuccessDisplay message={successMessage} />}
 
           <section className={styles.wrapper}>
-            <form method="POST" onSubmit={handleSubmit}>
-              <FormErrors formErrors={formErrors} />
+            <form method="POST" onSubmit={handleSubmit} noValidate>
+              <FormError message={formErrors.form} />
 
               <article>
                 <fieldset>
@@ -227,6 +239,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                     <input
                       ref={inputRef}
                       id="firstname"
+                      {...errorProps('firstname', formErrors)}
                       className={styles.inputBorder}
                       type="text"
                       name="firstname"
@@ -234,11 +247,13 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                       onChange={handleInputChange}
                     />
                   </label>
+                  <FieldError field="firstname" errors={formErrors} />
 
                   <label htmlFor="lastname">
                     Last name
                     <input
                       id="lastname"
+                      {...errorProps('lastname', formErrors)}
                       className={styles.inputBorder}
                       type="text"
                       name="lastname"
@@ -246,11 +261,13 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                       onChange={handleInputChange}
                     />
                   </label>
+                  <FieldError field="lastname" errors={formErrors} />
 
                   <label htmlFor="username">
                     Username
                     <input
                       id="username"
+                      {...errorProps('username', formErrors)}
                       className={styles.inputBorder}
                       type="text"
                       name="username"
@@ -258,6 +275,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                       onChange={handleInputChange}
                     />
                   </label>
+                  <FieldError field="username" errors={formErrors} />
                 </fieldset>
 
                 <fieldset>
@@ -265,6 +283,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                     Email
                     <input
                       id="email"
+                      {...errorProps('email', formErrors)}
                       className={styles.inputBorder}
                       type="text"
                       name="email"
@@ -272,11 +291,13 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                       onChange={handleInputChange}
                     />
                   </label>
+                  <FieldError field="email" errors={formErrors} />
 
                   <label htmlFor="password">
                     New password (leave blank to keep your current one)
                     <input
                       id="password"
+                      {...errorProps('password', formErrors)}
                       className={styles.inputBorder}
                       type="password"
                       name="password"
@@ -284,6 +305,7 @@ const ProfileForm = ({ signup, fetchUser, updateUser }: ProfileFormProps) => {
                       onChange={handleInputChange}
                     />
                   </label>
+                  <FieldError field="password" errors={formErrors} />
                 </fieldset>
               </article>
 

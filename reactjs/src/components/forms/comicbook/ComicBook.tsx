@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import { ContainerProps } from './container';
@@ -11,7 +11,7 @@ import { useEditRecord } from '../../../hooks/useEditRecord';
 import { useCoverUpload } from '../../../hooks/useCoverUpload';
 import { useCoverScan } from '../../../hooks/useCoverScan';
 import { useFormSubmit } from '../../../hooks/useFormSubmit';
-import { getSubmitLabel, toCoverType, toFormText } from '../../../utils/forms';
+import { comicName, getSubmitLabel, savedMessage, toCoverType, toFormText } from '../../../utils/forms';
 import CoverPicker from '../../coverPicker/CoverPicker';
 import styles from './styles.module.css';
 import { saveUnlessDuplicate } from '../../../utils/duplicates';
@@ -37,9 +37,11 @@ interface FormState extends Record<string, string> {
 
 interface FormErrorsState extends Partial<Record<string, string>> {
   title?: string;
+  comicIssue?: string;
   type?: string;
-  titleID?: string;
   year?: string;
+  /** A save that failed, or an issue with no title to go in */
+  form?: string;
 }
 
 const INITIAL_FORM_STATE: FormState = {
@@ -170,7 +172,7 @@ const ComicBookComponent = ({
 
     // A new comic needs the title it belongs to
     if (!id && !coboTitleId) {
-      errors.titleID = 'Comic book title ID is missing';
+      errors.form = 'This issue has no title to go in. Go back to the title and add it from there.';
     }
 
     setFormErrors(errors);
@@ -206,7 +208,7 @@ const ComicBookComponent = ({
       if (coboTitleId) fetchComicBooks(coboTitleId);
       navigate(listUrl, { state: { refetch: true, timestamp: Date.now() } });
     },
-    onError: message => setFormErrors({ titleID: message }),
+    onError: message => setFormErrors({ form: message }),
     failureMessage: 'Failed to save comic book',
   });
 
@@ -235,11 +237,15 @@ const ComicBookComponent = ({
       </h1>
 
       <article className={styles.cbList}>
-        {showSuccess && <SuccessDisplay />}
+        {showSuccess && (
+          <SuccessDisplay
+            message={savedMessage(comicName(formState.title, formState.comicIssue), isEditMode, 'was added to your collection.')}
+          />
+        )}
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
+          <form method="POST" onSubmit={handleSubmit} noValidate>
+            <FormError message={formErrors.form} />
 
             <figure style={{ display: formState.comicBookCover ? 'inline-block' : 'none' }}>
               <img 
@@ -266,6 +272,7 @@ const ComicBookComponent = ({
                   <input
                     ref={inputRef}
                     id="title"
+                    {...errorProps('title', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     name="title"
@@ -275,11 +282,13 @@ const ComicBookComponent = ({
                     required
                   />
                 </label>
+                <FieldError field="title" errors={formErrors} />
 
                 <label htmlFor="comicIssue">
                   Issue *
                   <input
                     id="comicIssue"
+                    {...errorProps('comicIssue', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     inputMode="numeric"
@@ -290,6 +299,7 @@ const ComicBookComponent = ({
                     required
                   />
                 </label>
+                <FieldError field="comicIssue" errors={formErrors} />
 
                 <label htmlFor="author">
                   Author/Writer
@@ -362,20 +372,21 @@ const ComicBookComponent = ({
                   Year
                   <input
                     id="year"
+                    {...errorProps('year', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     maxLength={MAX_YEAR_LENGTH}
                     name="year"
                     value={formState.year}
                     onChange={(e) => handleNumberChange(e, 'year')}
-                    aria-invalid={!!formErrors.year}
                     disabled={isSubmitting}
                   />
                 </label>
+                <FieldError field="year" errors={formErrors} />
               </fieldset>
             </article>
 
-            <CoverTypeField value={formState.type} onChange={handleTypeChange} disabled={isSubmitting} />
+            <CoverTypeField value={formState.type} onChange={handleTypeChange} disabled={isSubmitting} errors={formErrors} />
 
             <article>
               <p>

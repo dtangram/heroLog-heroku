@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import type { WishlistComic } from '../../../store/entities';
@@ -11,7 +11,7 @@ import { useEditRecord } from '../../../hooks/useEditRecord';
 import { useCoverUpload } from '../../../hooks/useCoverUpload';
 import { useCoverScan } from '../../../hooks/useCoverScan';
 import { SaveOutcome, useFormSubmit } from '../../../hooks/useFormSubmit';
-import { getSubmitLabel, toCoverType, toFormText } from '../../../utils/forms';
+import { comicName, getSubmitLabel, savedMessage, toCoverType, toFormText } from '../../../utils/forms';
 import CoverPicker from '../../coverPicker/CoverPicker';
 import CoverCredit from '../../coverCredit/CoverCredit';
 import styles from './styles.module.css';
@@ -37,7 +37,11 @@ interface FormState extends Record<string, string> {
 
 interface FormErrorsState extends Partial<Record<string, string>> {
   comicBookTitle?: string;
+  comicIssue?: string;
+  comicBookPublisher?: string;
   type?: string;
+  /** A save that failed */
+  form?: string;
 }
 
 interface WishListFormProps {
@@ -171,7 +175,7 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
     validate: validateFields,
     save: saveWishList,
     onSaved: () => navigate(`/wishlist/${userId}`),
-    onError: message => setFormErrors({ comicBookTitle: message }),
+    onError: message => setFormErrors({ form: message }),
     failureMessage: 'Failed to save wishlist',
   });
 
@@ -193,11 +197,13 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
       </h1>
 
       <article className={styles.cbList}>
-        {showSuccess && <SuccessDisplay />}
+        {showSuccess && (
+          <SuccessDisplay message={savedMessage(comicName(comicBookTitle, comicIssue), isEditMode, 'was added to your Wish List.')} />
+        )}
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
+          <form method="POST" onSubmit={handleSubmit} noValidate>
+            <FormError message={formErrors.form} />
 
             <p id="forbidContent" />
 
@@ -227,6 +233,7 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
                   <input
                     ref={inputRef}
                     id="comicBookTitle"
+                    {...errorProps('comicBookTitle', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     name="comicBookTitle"
@@ -236,11 +243,13 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
                     required
                   />
                 </label>
+                <FieldError field="comicBookTitle" errors={formErrors} />
 
                 <label htmlFor="comicIssue">
                   Issue *
                   <input
                     id="comicIssue"
+                    {...errorProps('comicIssue', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     inputMode="numeric"
@@ -251,6 +260,7 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
                     required
                   />
                 </label>
+                <FieldError field="comicIssue" errors={formErrors} />
 
                 <label htmlFor="comicBookVolume">
                   Volume
@@ -283,6 +293,7 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
                   Publisher *
                   <input
                     id="comicBookPublisher"
+                    {...errorProps('comicBookPublisher', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     name="comicBookPublisher"
@@ -300,10 +311,11 @@ const WishListForm = ({ wishlistsById, fetchWishList, createWishList, updateWish
                     ))}
                   </datalist>
                 </label>
+                <FieldError field="comicBookPublisher" errors={formErrors} />
               </fieldset>
             </article>
 
-            <CoverTypeField value={type} onChange={handleTypeChange} disabled={isSubmitting} />
+            <CoverTypeField value={type} onChange={handleTypeChange} disabled={isSubmitting} errors={formErrors} />
 
             <article>
               <p>

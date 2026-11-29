@@ -121,7 +121,7 @@ button a{
   background: #AECEAB;
   border-radius: 15px;
 	font-family: "Lato", Arial, sans-serif;
-	font-size: 1.1rem;
+	font-size: 1.4rem;
   height: auto;
 	margin: 0 auto 20px;
   min-height: inherit;
@@ -263,46 +263,12 @@ button a{
   width: auto;
 }
 
-/* .cbWrap .cbList .wrapper form input.submit{
-  font-size: 1.5rem;
-	padding: 5px 4%;
-	border-radius: 4px;
-	background: #404041;
-	color: #FFF;
-	width: auto;
-	border: 1px solid #D0D2D3;
-	cursor: pointer;
-	display: inline-block;
-  text-align: center;
-} */
-
-/* .cbWrap .cbList .wrapper article p button{
-  background: #AECEAB;
-  border: 1px solid #D0D2D3;
-  border-radius: 4px;
-  color: #770422;
-  cursor: pointer;
-  display: inline-block;
-  font-size: 1.5rem;
-  margin: 10px 0 0;
-  padding: 5px 0;
-  text-align: center;
-  width: 100px;
-}
-
-.cbWrap .cbList .wrapper article p button:hover{
-  color: #770422;
-} */
-
 @media (max-width: 500px){
   .cbWrap h1{
     font-size: 3.5rem;
   }
 }
-/* ============================================================
-   Guest notice: sign up or sign in to keep the collection.
-   Only shown when nobody is signed in. Mobile-first.
-   ============================================================ */
+
 .cbWrap .guestNotice{
   background: #F4F9F3;
   border: 2px solid #AECEAB;

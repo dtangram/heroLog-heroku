@@ -1,6 +1,6 @@
 import React, { ChangeEvent, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError, FormError } from '../fieldError';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import type { SaleComic } from '../../../store/entities';
@@ -12,7 +12,7 @@ import { useEditRecord } from '../../../hooks/useEditRecord';
 import { useCoverUpload } from '../../../hooks/useCoverUpload';
 import { useCoverScan } from '../../../hooks/useCoverScan';
 import { SaveOutcome, useFormSubmit } from '../../../hooks/useFormSubmit';
-import { getSubmitLabel, toCoverType, toFormText } from '../../../utils/forms';
+import { comicName, getSubmitLabel, savedMessage, toCoverType, toFormText } from '../../../utils/forms';
 import { validatePrice } from '../../../utils/sale';
 import { PRICE_INPUT, SALE_CONDITIONS } from '../../../constants/sale';
 import CoverPicker from '../../coverPicker/CoverPicker';
@@ -47,6 +47,8 @@ interface FormErrorsState extends Partial<Record<string, string>> {
   type?: string;
   price?: string;
   comicCondition?: string;
+  /** A save that failed */
+  form?: string;
 }
 
 interface SaleFormProps {
@@ -219,7 +221,7 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
     validate: validateFields,
     save: saveSale,
     onSaved: () => navigate(`/sale/${userId}`),
-    onError: message => setFormErrors({ comicBookTitle: message }),
+    onError: message => setFormErrors({ form: message }),
     failureMessage: 'Failed to save sale',
   });
 
@@ -241,11 +243,13 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
       </h1>
 
       <article className={styles.cbList}>
-        {showSuccess && <SuccessDisplay />}
+        {showSuccess && (
+          <SuccessDisplay message={savedMessage(comicName(comicBookTitle, comicIssue), isEditMode, 'is now listed for sale.')} />
+        )}
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
+          <form method="POST" onSubmit={handleSubmit} noValidate>
+            <FormError message={formErrors.form} />
 
             <p id="forbidContent" />
 
@@ -274,6 +278,7 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                   <input
                     ref={inputRef}
                     id="comicBookTitle"
+                    {...errorProps('comicBookTitle', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     name="comicBookTitle"
@@ -283,11 +288,13 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                     required
                   />
                 </label>
+                <FieldError field="comicBookTitle" errors={formErrors} />
 
                 <label htmlFor="comicIssue">
                   Issue *
                   <input
                     id="comicIssue"
+                    {...errorProps('comicIssue', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     name="comicIssue"
@@ -297,6 +304,7 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                     required
                   />
                 </label>
+                <FieldError field="comicIssue" errors={formErrors} />
 
                 <label htmlFor="comicBookVolume">
                   Volume
@@ -330,6 +338,7 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                   Publisher *
                   <input
                     id="comicBookPublisher"
+                    {...errorProps('comicBookPublisher', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     name="comicBookPublisher"
@@ -347,11 +356,13 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                     ))}
                   </datalist>
                 </label>
+                <FieldError field="comicBookPublisher" errors={formErrors} />
 
                 <label htmlFor="price">
                   Price in US dollars *
                   <input
                     id="price"
+                    {...errorProps('price', formErrors)}
                     className={styles.inputBorder}
                     type="text"
                     inputMode="decimal"
@@ -364,11 +375,13 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                     required
                   />
                 </label>
+                <FieldError field="price" errors={formErrors} />
 
                 <label htmlFor="comicCondition">
                   Condition *
                   <select
                     id="comicCondition"
+                    {...errorProps('comicCondition', formErrors)}
                     className={styles.inputBorder}
                     name="comicCondition"
                     value={comicCondition}
@@ -384,10 +397,11 @@ const SaleForm = ({ salesById, fetchSale, createSale, updateSale }: SaleFormProp
                     ))}
                   </select>
                 </label>
+                <FieldError field="comicCondition" errors={formErrors} />
               </fieldset>
             </article>
 
-            <CoverTypeField value={type} onChange={handleTypeChange} disabled={isSubmitting} />
+            <CoverTypeField value={type} onChange={handleTypeChange} disabled={isSubmitting} errors={formErrors} />
 
             <article>
               <p>

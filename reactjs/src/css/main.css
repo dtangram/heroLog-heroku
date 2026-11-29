@@ -6,41 +6,24 @@
   margin: 0;
   outline: 0;
   padding: 0; }
-
-/* LANDING SECTIONS ============================ */
-/* Older rules below style sections by position (section:nth-child(3), (4)).
-   Landing's sections are named with data-landing instead, so moving them
-   (e.g. into <main>) can't restyle them, and the position rules skip them.
-   Attributes, not classes, because this file is also loaded as a CSS module
-   (composes: link), which renames classes but not attributes. */
-
-/* KEYBOARD FOCUS ============================== */
-/* The reset above removes every focus ring. This puts one back for keyboard
-   users only (not mouse clicks): a burgundy ring with a white edge, so it
-   shows on white pages, burgundy cards and the dark header and footer alike. */
+  
 :focus-visible {
   border-radius: 2px;
   box-shadow: 0 0 0 2px #FFF;
   outline: 3px solid #770422 !important;
   outline-offset: 2px; }
-
-/* On the dark header and footer, a green ring reads better */
+  
 header :focus-visible,
 footer :focus-visible {
   box-shadow: 0 0 0 2px #2B2B2B;
   outline-color: #AECEAB !important; }
-
-/* The page content gets focus from the skip link; no ring needed there */
+  
 #content:focus {
   outline: 0 !important; }
 
-/* MENU LABELS ================================= */
-/* Two-word labels (SIGN UP, SIGN IN, SIGN OUT) stay on one line */
 header nav a {
   white-space: nowrap; }
 
-/* SKIP LINK =================================== */
-/* Hidden until a keyboard user tabs to it, then shown top left */
 .skipLink {
   background: #770422;
   border-radius: 0 0 4px 0;
@@ -98,19 +81,11 @@ body {
   color: #FFF;
   padding: 0;
   margin: 0; }
-
-/* .loader img{
-  opacity: 0;
-} */
-/* .fadeIn{
-  opacity: 1;
-  -webkit-transition: opacity 6s ease-in-out;
-} */
+  
 .fadeOut {
   opacity: 0;
   -webkit-transition: opacity .5s ease-in-out; }
-
-/* TYPOGRAPHY ================================== */
+  
 h1, h2 {
   font-weight: bold;
   line-height: 70px; }
@@ -147,10 +122,7 @@ header .logoWrap > a {
 p {
   color: #FFF;
   font-size: 2rem; }
-
-/* Decorative bars that are <span>s (hidden from screen readers) need to be
-   blocks to show, like the <div>s they replaced. Module classes look like
-   "styles_graphic__ab12c". */
+  
 span.graphic,
 span[class*="_graphic__"] {
   display: block; }
@@ -225,8 +197,6 @@ figure {
   background: #770422;
   width: 80%; }
 
-/* BASE STRUCTURE =============================== */
-/* The page: header, main and footer, with the footer pushed to the bottom */
 #root {
   display: flex;
   flex-direction: column;
@@ -287,8 +257,7 @@ header {
           margin: 0 auto; } }
     header .logoWrap a .logo figure img {
       width: 100%; }
-    /* "Hero-Log" next to the logo. Not a heading: each page has its own h1.
-       Mobile first; it looks exactly as it did when it was an h1. */
+    
     header .logoWrap a .logo .logoText {
       color: #AECEAB;
       font-family: "Source Sans Pro", Arial, sans-serif;
@@ -707,7 +676,7 @@ section.comicSaleWrapper {
     padding: 0; }
   .cbWrap > .cbList .wrapper {
     border-radius: 8px;
-    font-size: 1.1rem;
+    font-size: 1.4rem;
     font-family: "Lato", Arial, sans-serif;
     margin: 12% auto 0;
     background: #AECEAB;
@@ -834,7 +803,7 @@ section.comicSaleWrapper {
     padding: 0; }
   .cbWrapper .cbList > .wrapper {
     border-radius: 15px;
-    font-size: 1.1rem;
+    font-size: 1.4rem;
     font-family: "Lato", Arial, sans-serif;
     margin: 12% auto 0;
     background: #770422;
@@ -936,7 +905,7 @@ section.comicSaleWrapper {
 
 #cbDash > .wrapper {
   border-radius: 8px;
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   font-family: "Lato", Arial, sans-serif;
   margin: 12% auto 0;
   background: #770422;
@@ -1018,7 +987,7 @@ section.comicSaleWrapper {
 
 #cbComicForm .cbList > .wrapper {
   border-radius: 15px;
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   font-family: "Lato", Arial, sans-serif;
   margin: 12% auto 0;
   background: #770422;
@@ -1626,14 +1595,11 @@ footer {
     display: flex;
     flex-direction: row;
     gap: 6px; }
-    /* A fixed gap between links (a % margin here was worked out from the
-       list's own width, which let the last link spill past the screen) */
     footer ul li, footer ul p {
       margin-right: 0; }
     footer ul li {
       cursor: pointer;
       font-size: 1.5rem; }
-      /* Footer links: readable text and at least 44px tall to tap */
       footer ul li a {
         align-items: center;
         display: inline-flex;
@@ -1646,12 +1612,6 @@ footer {
       footer ul {
         justify-content: center; } }
 
-/* ============================================================
-   Sale, Wish List and Messages: Delete looks like Edit
-   (light-green text with an icon) instead of a filled button, so
-   the destructive action doesn't stand out. It still asks to confirm.
-   "button" in each selector makes these win over the rules above.
-   ============================================================ */
 #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,
 #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,
 #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,

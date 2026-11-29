@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import FormErrors from '../../../formErrors';
+import { errorProps, FieldError } from '../fieldError';
 import Link from '../../../link';
 import SuccessDisplay from '../success';
 import { ContainerProps } from './container';
@@ -8,7 +8,7 @@ import { getAnonymousUserId } from '../../../utils/anonymousUser';
 import { useFormFields } from '../../../hooks/useFormFields';
 import { useEditRecord } from '../../../hooks/useEditRecord';
 import { useFormSubmit } from '../../../hooks/useFormSubmit';
-import { getSubmitLabel } from '../../../utils/forms';
+import { getSubmitLabel, savedMessage } from '../../../utils/forms';
 import styles from './styles.module.css';
 import Breadcrumbs from '../../breadcrumbs';
 import { usePageTitle } from '../../documentTitle';
@@ -103,18 +103,19 @@ const ComicBookListTitle = ({
       </h1>
 
       <article className={styles.cbList}>
-        {showSuccess && <SuccessDisplay />}
+        {showSuccess && (
+          <SuccessDisplay message={savedMessage(cbTitle.trim(), isEditMode, `was added to ${publisherName || 'your collection'}.`)} />
+        )}
 
         <section className={styles.wrapper}>
-          <form method="POST" onSubmit={handleSubmit}>
-            <FormErrors formErrors={formErrors} />
-
+          <form method="POST" onSubmit={handleSubmit} noValidate>
             <fieldset>
               <label htmlFor="cbTitle">
                 Comic Book Title
                 <input
                   ref={inputRef}
                   id="cbTitle"
+                  {...errorProps('cbTitle', formErrors)}
                   className={styles.inputBorder}
                   type="text"
                   name="cbTitle"
@@ -124,6 +125,7 @@ const ComicBookListTitle = ({
                   required
                 />
               </label>
+              <FieldError field="cbTitle" errors={formErrors} />
             </fieldset>
 
             <article>

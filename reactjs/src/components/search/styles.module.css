@@ -31,7 +31,7 @@
   background: #AECEAB;
   border-radius: 15px;
   font-family: "Lato", Arial, sans-serif;
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   height: auto;
   margin: 0 auto 50px;
   min-height: inherit;
@@ -68,7 +68,7 @@
   border: 2px solid #770422;
   color: #770422;
   cursor: pointer;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   padding: 8px 16px;
   transition: all 0.3s ease;
   width: 100%;
@@ -170,7 +170,7 @@
 .suggestionTag {
   background: #770422;
   border-radius: 25px;
-  font-size: 1.4rem; /* was 12px: too small to read comfortably */
+  font-size: 1.4rem;
   min-height: 44px;  /* easy to tap */
   padding: 8px 14px;
   transition: background 0.3s ease;
@@ -220,7 +220,7 @@
   background: #AECEAB;
   border-radius: 20px;
   color: #2B2B2B;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   font-weight: bold;
   padding: 4px 12px;
   white-space: nowrap;
@@ -228,7 +228,7 @@
 
 .description {
   color: #AECEAB;
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   line-height: 1.6;
   margin: 0;
 }
@@ -244,7 +244,7 @@
   background: #2B2B2B;
   border-radius: 20px;
   color: #FFF;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   padding: 4px 12px;
   white-space: nowrap;
 }
@@ -253,7 +253,7 @@
   background: #AECEAB;
   border-radius: 20px;
   color: #2B2B2B;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   font-weight: bold;
   padding: 4px 12px;
   white-space: nowrap;
@@ -263,7 +263,7 @@
   background: #770422;
   border-radius: 20px;
   color: #FFF;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   font-weight: bold;
   padding: 4px 12px;
   white-space: nowrap;
@@ -275,7 +275,7 @@
 
 .publisher {
   color: #D0D2D3;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   margin: 0 0 8px;
 }
 
@@ -492,7 +492,7 @@
   }
 
   .description {
-    font-size: 1.4rem;
+    font-size: 1.6rem;
   }
 }
 
@@ -518,7 +518,7 @@
   }
 
   .suggestionTag {
-    font-size: 1.3rem;
+    font-size: 1.4rem;
     padding: 8px 20px;
   }
 
@@ -526,7 +526,7 @@
   .ownedBadge,
   .missingBadge,
   .yearBadge {
-    font-size: 1.3rem;
+    font-size: 1.4rem;
     padding: 5px 15px;
   }
 }

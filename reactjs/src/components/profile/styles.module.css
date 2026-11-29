@@ -55,9 +55,6 @@
   }
 }
 
-/* The profile card: the same card as comics and publishers (see
-   components/comicCard), one centered card. The photo is cover-shaped,
-   so your profile reads as your own "hero card". */
 .profileCard{
   margin: 0 auto 80px;
   padding-top: 24px;
@@ -110,10 +107,7 @@
   padding: 40px 0;
   text-align: center;
 }
-/* ============================================================
-   "Your Hero-Log": collection, sale and wish list totals, each a
-   link to its page. Mobile-first: stacked, then three across.
-   ============================================================ */
+
 .stats{
   margin: -40px auto 100px;
   width: min(620px, 92%);
@@ -177,7 +171,7 @@
 .statDetail{
   color: #AECEAB;
   font-family: "Lato", Arial, sans-serif;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
 }
 
 @media (min-width: 600px){
