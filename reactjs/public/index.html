@@ -59,49 +59,7 @@
     <title>Hero-Log: Catalog Your Comic Book Collection</title>
 
     <style media="screen">
-      @-webkit-keyframes fadeInImg{
-        0% {
-          opacity: .2;
-        }
-
-        50% {
-          opacity: 1;
-        }
-
-        100% {
-          opacity: .2;
-        }
-      }
-
-      @-moz-keyframes fadeInImg{
-        0% {
-          opacity: .2;
-        }
-
-        50% {
-          opacity: 1;
-        }
-
-        100% {
-          opacity: .2;
-        }
-      }
-
-      @-o-keyframes fadeInImg{
-        0% {
-          opacity: .2;
-        }
-
-        50% {
-          opacity: 1;
-        }
-
-        100% {
-          opacity: .2;
-        }
-      }
-
-      @-keyframes fadeInImg{
+      @keyframes fadeInImg{
         0% {
           opacity: .2;
         }
@@ -116,11 +74,10 @@
       }
 
       .loader{
-        text-align: center;
         background: #2B2B2B;
         color: #FFF;
         font-family: 'Lato', Arial, sans-serif;
-        font-size: 1.25rem;
+        font-size: 20px;
         height: 3000px;
         margin: 0;
         left: 0;
@@ -145,9 +102,6 @@
         margin: 0;
         /* opacity: .2; */
         width: 100%;
-        -webkit-animation: fadeInImg 4000ms ease-in-out infinite;
-        -moz-animation: fadeInImg 4000ms ease-in-out infinite;
-        -o-animation: fadeInImg 4000ms ease-in-out infinite;
         animation: fadeInImg 4000ms ease-in-out infinite;
       }
 
