@@ -198,7 +198,7 @@ button a{
 
 .link:hover::after{
   background: #770422;
-  width: 10%;
+  width: 80%;
 }
 
 .cbWrap .cbList .wrapper > h2{
