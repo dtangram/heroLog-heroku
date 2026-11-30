@@ -1,0 +1,86 @@
+.cbWrapper{
+  margin-top: 150px;
+}
+
+.cbWrapper h1{
+  font-size: 5rem;
+}
+
+.cbList{
+  min-height: 950px;
+  display: inline-block;
+  margin-bottom: 150px;
+  width: 100%;
+}
+
+.cbList .wrapper{
+  width: 700px;
+}
+
+.wrapper form > article{
+  padding: 10px 5%;
+}
+
+.wrapper form > article > fieldset{
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.wrapper form > article > fieldset > label{
+  color: #770422;
+  float: none;
+  font-size: 1.5rem;
+  margin-bottom: 25px;
+}
+
+.wrapper form > article > fieldset > label:nth-child(1),
+.wrapper form > article > fieldset > label:nth-child(3){
+  margin-bottom: 15px;
+  width: 100%;
+}
+
+.wrapper form > article > fieldset > label input{
+  background: transparent;
+  font-size: 1.5rem;
+  padding: .4rem;
+  width: 100%;
+  margin: .5% 0 2%;
+  color: #2B2B2B;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #770422;
+  -webkit-transition: all 0.30s ease-in-out;
+  -moz-transition: all 0.30s ease-in-out;
+  -ms-transition: all 0.30s ease-in-out;
+  -o-transition: all 0.30s ease-in-out;
+}
+
+.wrapper form > article > fieldset > textarea{
+  border: 1px solid #770422;
+  border-radius: 8px;
+  font-size: 1.5rem;
+  margin-bottom: 15px;
+  padding: 10px 3%;
+  width: 100%;
+}
+
+.wrapper form article input.submit{
+  border: 1px solid #D0D2D3;
+  padding: 5px 0;
+  width: 100px;
+}
+
+.wrapper form > article:nth-child(4),
+.wrapper form article:last-child{
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+@media (max-width: 800px) {
+  .cbList .wrapper{
+    width: 90%;
+  }
+}

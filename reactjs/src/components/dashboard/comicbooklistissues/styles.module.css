@@ -1,23 +1,14 @@
-/* ComicBookListIssues, written mobile first.
-   Only the parts this page styles itself are here: the loading message,
-   the heading bar, the count line and the link hover line. The breadcrumbs come from
-   components/breadcrumbs. The page heading, the Add link
-   and the list layout come from the #cbComBookListIssues rules in
-   css/main.css, and the cards come from components/comicCard.
-   None of these rules change with screen size, so there are no media
-   queries: the defaults below are the mobile styles and apply everywhere. */
+.loadMessageWrap{
+  composes: loadMessageWrap from '../../shared/emptyStates.module.css';
+}
 
 /* Loading message */
 .loadMessageWrap > section {
-  margin: 0 auto;
-  min-height: auto !important;
   text-align: center;
-  width: 200px;
 }
 
 .loadMessageWrap > section img {
   opacity: 0.2;
-  width: 100%;
 }
 
 .loadMessageWrap p.loadMessage {

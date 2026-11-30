@@ -1,3 +1,7 @@
+.dialog{
+  composes: dialog from '../shared/dialogs.module.css';
+}
+
 /* The cover on the card: a zoom cursor hints that it opens larger */
 .trigger {
   cursor: zoom-in;
@@ -7,20 +11,6 @@
 .trigger:focus-visible {
   outline: 3px solid #AECEAB;
   outline-offset: 4px;
-}
-
-/* The dialog is just a frame; the image and overlay do the visual work.
-   margin: auto + inset: 0 center it; the site's CSS reset removes the
-   browser's own centering (margin: 0 on everything). */
-.dialog {
-  background: transparent;
-  border: none;
-  inset: 0;
-  margin: auto;
-  max-height: none;
-  max-width: none;
-  overflow: visible;
-  padding: 0;
 }
 
 .dialog::backdrop {

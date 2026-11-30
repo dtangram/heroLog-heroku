@@ -1,0 +1,13 @@
+.loadMessageWrap > section {
+  margin: 0 auto;
+  min-height: auto !important;
+  width: 200px;
+}
+
+.loadMessageWrap > section img {
+  width: 100%;
+}
+
+.loadMessageWrap > section img {
+  opacity: .2;
+}

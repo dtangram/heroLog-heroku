@@ -1,0 +1,96 @@
+.cbWrap{
+  min-height: 950px;
+  display: inline-block;
+  margin-bottom: 150px;
+  width: 100%;
+}
+
+.cbWrap h1{
+  top: 30px;
+}
+
+.cbWrap > h2{
+  line-height: normal;
+  text-align: center;
+}
+
+.cbWrap > h2 > section{
+  display: inline-block;
+  min-height: auto;
+  padding: 0;
+  width: auto;
+}
+
+.cbWrap > h2 > section a{
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-evenly;
+  text-decoration: none;
+}
+
+.cbWrap > h2 section a figure{
+  margin: 0 10px 0 0;
+  padding: 0;
+}
+
+.cbWrap > h2 > section a figure :nth-child(1){
+  color: #770422;
+  font-size: 2.5rem;
+}
+
+.cbWrap > h2 > section a p{
+  color: #2B2B2B;
+  font-size: 3rem;
+  margin: 0;
+  padding: 0;
+}
+
+.cbWrap > h2 > section a p:hover{
+  color: #770422;
+}
+
+.cbWrap > p.summary{
+  color: #2B2B2B;
+  font-size: 2rem;
+  margin: -40px 0 30px;
+  text-align: center;
+}
+
+.cbWrap section:nth-child(2),
+.cbWrap section:nth-child(3){
+  background: #AECEAB;
+  color: #FFF;
+}
+
+.cbWrap section:nth-child(2) h1{
+  position: relative;
+  top: auto;
+}
+
+.link:hover{
+  color: #770422;
+}
+
+.link::after{
+  content: '';
+  display: block;
+  margin: auto;
+  height: 2px;
+  width: 0px;
+  background-color: #770422;
+  -webkit-transition: width .5s ease, background-color .5s ease;
+  -moz-transition: width .5s ease, background-color .5s ease;
+  -o-transition: width .5s ease, background-color .5s ease;
+  transition: width .5s ease, background-color .5s ease;
+}
+
+.link:hover::after{
+  background: #770422;
+}
+
+@media (max-width: 500px) {
+  .cbWrap h1{
+    font-size: 3.5rem;
+  }
+}

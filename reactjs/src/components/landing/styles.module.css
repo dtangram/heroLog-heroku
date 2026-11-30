@@ -1,62 +1,3 @@
-.nav{
-  float: right;
-  margin-right: 0;
-}
-
-.link{
-  color: #FFF !important;
-  font-size: .9em;
-  text-align: center;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.active{
-  background-color: transparent;
-  color: #AECEAB !important;
-}
-
-.link:hover{
-  color: #AECEAB !important;
-}
-
-.link.active::after{
-  content: '';
-  display: block;
-  margin: auto;
-  height: 2px;
-  width: 80%;
-  background-color: #770422;
-  -webkit-transition: width .5s ease, background-color .5s ease;
-  -moz-transition: width .5s ease, background-color .5s ease;
-  -o-transition: width .5s ease, background-color .5s ease;
-  transition: width .5s ease, background-color .5s ease;
-}
-
-.link{
-  display: inline-block;
-  position: relative;
-  /* height: 1px; */
-}
-
-.link::after{
-  content: '';
-  display: block;
-  margin: auto;
-  height: 2px;
-  width: 0px;
-  background-color: #770422;
-  -webkit-transition: width .5s ease, background-color .5s ease;
-  -moz-transition: width .5s ease, background-color .5s ease;
-  -o-transition: width .5s ease, background-color .5s ease;
-  transition: width .5s ease, background-color .5s ease;
-}
-
-.link:hover::after{
-  background: #770422;
-  width: 80%;
-}
-
 .digitizeCollection {
   background: rgba(0, 0, 0, 0.8);
   height: 600px;
@@ -96,8 +37,3 @@
     @media (min-width: 1441px) {
       .digitizeCollection h1 {
         top: 50%; } }
-    .digitizeCollection h1 .graphic {
-      left: 0;
-      margin-top: 20px;
-      position: fixed;
-      right: 0; }

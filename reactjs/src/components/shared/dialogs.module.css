@@ -1,0 +1,10 @@
+.dialog {
+  background: transparent;
+  border: none;
+  inset: 0;
+  margin: auto;
+  max-height: none;
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+}

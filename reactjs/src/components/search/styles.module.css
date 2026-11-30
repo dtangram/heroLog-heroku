@@ -1,6 +1,18 @@
+.cbWrap{
+  composes: cbWrap from '../shared/pageHeader.module.css';
+}
+.graphic{
+  composes: graphic from '../shared/pageHeader.module.css';
+}
+.skeletonLine{
+  composes: skeletonLine from '../shared/skeletons.module.css';
+}
+.skeletonShort{
+  composes: skeletonShort from '../shared/skeletons.module.css';
+}
+
 /* BASE (Mobile First) */
 .cbWrap {
-  background: #FFF;
   display: inline-block;
   margin-top: 110px;
   margin-bottom: 100px;
@@ -9,18 +21,8 @@
 }
 
 .cbWrap h1 {
-  color: #2B2B2B;
   font-size: 3rem;
   margin-bottom: 30px;
-  text-align: center;
-  width: 100%;
-}
-
-.cbWrap h1 .graphic {
-  background: #770422;
-  height: 10px;
-  margin: 15px auto 0;
-  width: 70px;
 }
 
 .cbList {
@@ -38,22 +40,6 @@
   padding: 25px 4%;
   position: relative;
   width: 90%;
-}
-
-.loadWrap {
-  align-items: baseline;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  min-height: auto;
-  padding: 0;
-}
-
-.loadMessage {
-  color: #2B2B2B;
-  font-size: 2.5rem;
-  padding: 3% 0;
-  text-align: center;
 }
 
 .modeSelector {
@@ -74,11 +60,7 @@
   width: 100%;
 }
 
-.modeButton:hover {
-  background: #770422;
-  color: #FFF;
-}
-
+.modeButton:hover,
 .modeActive {
   background: #770422;
   color: #FFF;
@@ -209,23 +191,6 @@
   width: 100%;
 }
 
-.resultHeader h3 {
-  color: #FFF;
-  font-size: 1.8rem;
-  margin: 0;
-  width: 100%;
-}
-
-.scoreBadge {
-  background: #AECEAB;
-  border-radius: 20px;
-  color: #2B2B2B;
-  font-size: 1.4rem;
-  font-weight: bold;
-  padding: 4px 12px;
-  white-space: nowrap;
-}
-
 .description {
   color: #AECEAB;
   font-size: 1.5rem;
@@ -249,20 +214,11 @@
   white-space: nowrap;
 }
 
+.scoreBadge,
 .ownedBadge {
   background: #AECEAB;
   border-radius: 20px;
   color: #2B2B2B;
-  font-size: 1.4rem;
-  font-weight: bold;
-  padding: 4px 12px;
-  white-space: nowrap;
-}
-
-.missingBadge {
-  background: #770422;
-  border-radius: 20px;
-  color: #FFF;
   font-size: 1.4rem;
   font-weight: bold;
   padding: 4px 12px;
@@ -314,6 +270,7 @@
   padding-top: 0;
 }
 
+.resultHeader h3,
 .resultHeader h4 {
   color: #FFF;
   font-size: 1.8rem;
@@ -330,11 +287,6 @@
 
 .resultHeader h3 a:hover {
   color: #AECEAB;
-}
-
-.resultHeader h3 a:focus-visible {
-  outline: 3px solid #AECEAB;
-  outline-offset: 2px;
 }
 
 /* ---------- Long descriptions: three lines, then "Read more" ---------- */
@@ -364,6 +316,7 @@
   color: #AECEAB;
 }
 
+.resultHeader h3 a:focus-visible,
 .readMore:focus-visible {
   outline: 3px solid #AECEAB;
   outline-offset: 2px;
@@ -440,10 +393,6 @@
     width: 88%;
   }
 
-  .loadMessage {
-    font-size: 3rem;
-  }
-
   .modeSelector {
     flex-direction: row;
   }
@@ -513,19 +462,14 @@
     width: 80%;
   }
 
-  .loadMessage {
-    font-size: 4rem;
-  }
-
   .suggestionTag {
     font-size: 1.4rem;
     padding: 8px 20px;
   }
 
   .scoreBadge,
-  .ownedBadge,
-  .missingBadge,
-  .yearBadge {
+.ownedBadge,
+.yearBadge {
     font-size: 1.4rem;
     padding: 5px 15px;
   }
@@ -557,11 +501,13 @@
 
 .skeletonLine {
   background: linear-gradient(90deg, rgba(174, 206, 171, 0.25) 25%, rgba(174, 206, 171, 0.5) 50%, rgba(174, 206, 171, 0.25) 75%);
-  background-size: 200% 100%;
-  border-radius: 6px;
-  display: block;
+}
+
+.skeletonLine {
   height: 1.3rem;
-  width: 100%;
+}
+
+.skeletonLine {
   animation: skeletonShimmer 1.4s ease-in-out infinite;
 }
 
@@ -575,10 +521,6 @@
   border-radius: 12px;
   height: 1.4rem;
   width: 18%;
-}
-
-.skeletonShort {
-  width: 70%;
 }
 
 @keyframes skeletonShimmer {
