@@ -25,11 +25,6 @@ interface CompactListProps {
   items: CompactItem[];
 }
 
-/**
- * A short, one-row-per-item list for things that have nothing to show yet,
- * e.g. publishers without titles. They stay reachable (open, add, edit,
- * delete) without taking up a full card each next to the ones that have comics.
- */
 const CompactList = ({ heading, description, addLabel = 'Add', items }: CompactListProps) => {
   const headingId = useId();
 

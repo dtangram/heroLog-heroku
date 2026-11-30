@@ -820,6 +820,12 @@ section.comicSaleWrapper {
       .cbWrapper .cbList > .wrapper form > fieldset label:nth-child(1), .cbWrapper .cbList > .wrapper form fieldset label:nth-child(3) {
         margin-bottom: 15px;
         width: 100%; }
+      .cbWrap > .cbList .wrapper form > fieldset input[type='radio'],
+      .cbWrapper .cbList > .wrapper form > fieldset input[type='radio'],
+      #cbDash > .wrapper form > fieldset input[type='radio'] {
+        height: auto;
+        margin-right: 15px;
+        width: auto; }
       .cbWrapper .cbList > .wrapper form fieldset label.labelRadio {
         font-size: 1.5rem;
         margin-right: 15px;
@@ -887,12 +893,6 @@ section.comicSaleWrapper {
       -moz-transition: all 0.30s ease-in-out;
       -ms-transition: all 0.30s ease-in-out;
       -o-transition: all 0.30s ease-in-out; }
-    .cbWrap > .cbList .wrapper form > fieldset input[type='radio'],
-    .cbWrapper .cbList > .wrapper form > fieldset input[type='radio'],
-    #cbDash > .wrapper form > fieldset input[type='radio'] {
-      height: auto;
-      margin-right: 15px;
-      width: auto; }
     #cbDash > .wrapper form input.submit {
       font-size: 1.5rem;
       padding: 5px 4%;
@@ -923,6 +923,14 @@ section.comicSaleWrapper {
   position: relative; }
   #cbComicForm .cbList > .wrapper > h2 {
     margin-top: 5px; }
+  .cbWrap > .cbList .wrapper > h3,
+  .cbWrapper .cbList > .wrapper > h3,
+  #cbDash > .wrapper > h3,
+  #cbComicForm .cbList > .wrapper > h3 {
+    font-size: 2rem;
+    margin-bottom: 20px;
+    text-align: center;
+    text-transform: capitalize; }
   .cbWrapper .cbList > .wrapper form,
   #cbComicForm .cbList > .wrapper form {
     background: #FFF;
@@ -1018,6 +1026,8 @@ section.comicSaleWrapper {
     #cbComicForm .cbList .container .row div .figure img {
       margin: 0 auto 50px; } }
 
+/* Removed from CSS Module and added here for responsive behavior because style wouldn't respond to screen sizes
+while in CSS Module */
 #cbComBookListIssues, #cbSale, #cbWishList, #cbVeiwMessage {
   background: #FFF;
   margin-top: 150px;
@@ -1085,15 +1095,8 @@ section.comicSaleWrapper {
   #cbVeiwMessage .cbList .viewMessage article > section button figure {
     margin: 0 10px 0 0;
     padding: 0; }
-  
-  .cbWrap > .cbList .wrapper > h3,
-  .cbWrapper .cbList > .wrapper > h3,
-  #cbDash > .wrapper > h3,
-  #cbComicForm .cbList > .wrapper > h3,
-  #cbComBookListIssues .cbList > h3,
-  #cbSale .cbList > h3,
-  #cbWishList .cbList > h3,
-  #cbVeiwMessage .cbList > h3 {
+
+  #cbComBookListIssues .cbList > h3, #cbSale .cbList > h3, #cbWishList .cbList > h3, #cbVeiwMessage .cbList > h3 {
     font-size: 2rem;
     margin-bottom: 20px;
     text-align: center;
@@ -1543,13 +1546,12 @@ footer {
     display: flex;
     flex-direction: row;
     gap: 6px; }
-    
     footer ul li, footer ul p {
       margin-right: 0; }
     footer ul li {
       cursor: pointer;
       font-size: 1.5rem; }
-      
+      /* Footer links: readable text and at least 44px tall to tap */
       footer ul li a {
         align-items: center;
         display: inline-flex;
@@ -1562,12 +1564,6 @@ footer {
       footer ul {
         justify-content: center; } }
 
-/* ============================================================
-   Sale, Wish List and Messages: Delete looks like Edit
-   (light-green text with an icon) instead of a filled button, so
-   the destructive action doesn't stand out. It still asks to confirm.
-   "button" in each selector makes these win over the rules above.
-   ============================================================ */
 #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,
 #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,
 #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,

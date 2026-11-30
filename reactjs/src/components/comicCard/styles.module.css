@@ -98,9 +98,6 @@
 
 .name {
   font-family: "Lato", Arial, sans-serif;
-}
-
-.name {
   line-height: 1.2;
   margin: 0;
 }
@@ -228,13 +225,7 @@
 /* Edit and Delete: a <menu> (a list of commands), without list bullets */
 .actions {
   border-top: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.actions {
   gap: 16px;
-}
-
-.actions {
   margin: auto 0 0;
   padding: 4px 0 0;
   width: 100%;
