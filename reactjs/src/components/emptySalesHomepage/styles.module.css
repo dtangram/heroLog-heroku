@@ -1,23 +1,9 @@
 .loadMessageWrap{
+  composes: loadMessageWrap from '../shared/emptyStates.module.css';
+}
+
+.loadMessageWrap{
   text-align: center;
-
-  /* align-items: center;
-  background: #770422;
-  border-radius: 15px;
-  margin: auto;
-  padding: 20px 2%;
-  width: 80%; */
-}
-
-.loadMessageWrap > section{
-  margin: 0 auto;
-  min-height: auto !important;
-  width: 200px;
-}
-
-.loadMessageWrap > section img{
-  opacity: .2;
-  width: 100%;
 }
 
 .loadMessageWrap p.loadMessage{

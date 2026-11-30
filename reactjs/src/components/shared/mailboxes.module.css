@@ -1,0 +1,28 @@
+.viewMess a{
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-evenly;
+  margin: 0 auto 50px;
+  text-align: center;
+  width: 250px;
+}
+
+.viewMess a figure,
+.viewMess a p{
+  margin: 0;
+  padding: 0;
+}
+
+.viewMess a figure :nth-child(1){
+  color: #770422;
+  font-size: 2.5rem;
+}
+
+.viewMess a p{
+  color: #2B2B2B;
+}
+
+.viewMess a p:hover{
+  color: #770422;
+}

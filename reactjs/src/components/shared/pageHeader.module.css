@@ -1,0 +1,18 @@
+.cbWrap{
+  background: #FFF;
+  margin-top: 150px;
+}
+
+.cbWrap h1{
+  color: #2B2B2B;
+  font-size: 5rem;
+  text-align: center;
+  width: 100%;
+}
+
+.cbWrap h1 .graphic{
+  background: #770422;
+  margin: 15px auto 0;
+  height: 10px;
+  width: 70px;
+}

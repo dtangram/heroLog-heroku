@@ -1,3 +1,19 @@
+.cbWrap{
+  composes: cbWrap from '../shared/pageHeader.module.css';
+}
+
+.graphic{
+  composes: graphic from '../shared/pageHeader.module.css';
+}
+
+.skeletonLine{
+  composes: skeletonLine from '../shared/skeletons.module.css';
+}
+
+.skeletonShort{
+  composes: skeletonShort from '../shared/skeletons.module.css';
+}
+
 .container {
   margin: 150px auto;
   min-height: 950px;
@@ -18,20 +34,16 @@
 }
 
 .cbWrap{
-  background: #FFF;
-  margin-top: 150px;
-  /* height: 950px; */
   min-height: 950px;
   display: inline-block;
   width: 100%;
 }
 
 .cbWrap h1{
-  color: #2B2B2B;
-  font-size: 5rem;
   margin-bottom: 50px;
-  text-align: center;
-  width: 100%;
+}
+
+.cbWrap h1{
   top: 30px;
 }
 
@@ -51,13 +63,6 @@
   .cbWrap .intro{
     font-size: 2rem;
   }
-}
-
-.cbWrap h1 .graphic{
-  background: #770422;
-  margin: 15px auto 0;
-  height: 10px;
-  width: 70px;
 }
 
 .cbWrap .cbList .wrapper, .empty p, .statLabel {
@@ -371,11 +376,10 @@
 .skeletonLine {
   animation: skeletonShimmer 1.4s ease-in-out infinite;
   background: linear-gradient(90deg, rgba(119, 4, 34, 0.08) 25%, rgba(119, 4, 34, 0.16) 50%, rgba(119, 4, 34, 0.08) 75%);
-  background-size: 200% 100%;
-  border-radius: 6px;
-  display: block;
+}
+
+.skeletonLine {
   height: 1.6rem;
-  width: 100%;
 }
 
 .skeletonNumber {
@@ -392,10 +396,6 @@
   height: 3rem;
   margin: 0 auto 2.4rem !important;
   width: 30%;
-}
-
-.skeletonShort {
-  width: 70%;
 }
 
 @keyframes skeletonShimmer {

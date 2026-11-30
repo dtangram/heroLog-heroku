@@ -1,0 +1,101 @@
+.cbWrapper{
+  margin-top: 120px;
+}
+
+.cbWrapper h1{
+  font-size: 3.5rem;
+}
+
+.cbList .wrapper{
+  box-sizing: border-box;
+  max-width: 640px;
+}
+
+.wrapper h2{
+  margin-top: 5px;
+}
+
+.wrapper form > figure{
+  display: none;
+  height: auto;
+  margin: 0 0 20px;
+  padding: 0;
+  text-align: center;
+  width: 100%;
+}
+
+.wrapper form > figure img{
+  height: auto;
+  max-width: 100%;
+  width: 300px;
+}
+
+.wrapper form > article > fieldset{
+  padding: 0 5%;
+}
+
+.wrapper form > article > fieldset > label{
+  color: #770422;
+  float: none;
+  font-size: 1.5rem;
+  margin-bottom: 25px;
+}
+
+.wrapper form > article > fieldset > label:nth-child(1){
+  margin-bottom: 15px;
+  width: 100%;
+}
+
+.wrapper form > article > fieldset > label input{
+  background: transparent;
+  font-size: 1.6rem;
+  padding: .4rem;
+  width: 100%;
+  margin: .5% 0 2%;
+  color: #2B2B2B;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #770422;
+  -webkit-transition: all 0.30s ease-in-out;
+  -moz-transition: all 0.30s ease-in-out;
+  -ms-transition: all 0.30s ease-in-out;
+  -o-transition: all 0.30s ease-in-out;
+}
+
+.wrapper form article{
+  align-items: center;
+  display: flex;
+  justify-content: space-around;
+}
+
+.wrapper form article p a{
+  display: inline-block;
+  padding: 12px 8px;
+}
+
+.wrapper form article input.submit{
+  border: 1px solid #D0D2D3;
+  min-height: 44px;
+}
+
+@media (min-width: 401px) {
+  .cbWrapper{
+    margin-top: 125px;
+  }
+}
+
+@media (min-width: 501px) {
+  .cbWrapper{
+    margin-top: 110px;
+  }
+
+  .cbWrapper h1{
+    font-size: 5rem;
+  }
+}
+
+@media (min-width: 801px) {
+  .cbWrapper{
+    margin-top: 150px;
+  }
+}

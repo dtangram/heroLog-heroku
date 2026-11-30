@@ -1,3 +1,7 @@
+.loadMessageWrap{
+  composes: loadMessageWrap from '../shared/emptyStates.module.css';
+}
+
 /* Empty states, mobile first: logo, what's missing, why, and the next step */
 
 .loadMessageWrap {
@@ -12,14 +16,7 @@
 }
 
 .loadMessageWrap > section {
-  margin: 0 auto;
-  min-height: auto !important;
   width: 140px;
-}
-
-.loadMessageWrap > section img {
-  opacity: .2;
-  width: 100%;
 }
 
 .loadMessageWrap .loadMessage {

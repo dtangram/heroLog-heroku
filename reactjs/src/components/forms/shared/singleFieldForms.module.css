@@ -1,0 +1,59 @@
+.cbList .wrapper{
+  box-sizing: border-box;
+  max-width: 480px;
+}
+
+.wrapper h2{
+  margin-top: 5px;
+}
+
+.wrapper form > fieldset label{
+  color: #770422;
+  float: none;
+  font-size: 1.5rem;
+  margin-bottom: 25px;
+}
+
+.wrapper form > fieldset label:nth-child(1),
+.wrapper form fieldset label:nth-child(3){
+  margin-bottom: 15px;
+  width: 100%;
+}
+
+.wrapper form > fieldset label input{
+  background: transparent;
+  font-size: 1.6rem;
+  padding: .4rem;
+  width: 100%;
+  margin: .5% 0 2%;
+  color: #2B2B2B;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #770422;
+  -webkit-transition: all 0.30s ease-in-out;
+  -moz-transition: all 0.30s ease-in-out;
+  -ms-transition: all 0.30s ease-in-out;
+  -o-transition: all 0.30s ease-in-out;
+}
+
+.wrapper form > fieldset input[type='radio']{
+  height: auto;
+  margin-right: 15px;
+  width: auto;
+}
+
+.wrapper form article{
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+.wrapper form article p a{
+  display: inline-block;
+  padding: 12px 8px;
+}
+
+.wrapper form article input.submit{
+  min-height: 44px;
+}

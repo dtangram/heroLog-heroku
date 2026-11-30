@@ -1,25 +1,21 @@
 .cbWrap{
-  background: #FFF;
-  margin-top: 150px;
-  /* min-height, not height: on phones the tiles below the card run past
-     950px, and a fixed height let the footer cover them */
+  composes: cbWrap from '../shared/pageHeader.module.css';
+}
+
+.graphic{
+  composes: graphic from '../shared/pageHeader.module.css';
+}
+
+.cbWrap{
   min-height: 950px;
 }
 
 .cbWrap h1{
-  color: #2B2B2B;
-  font-size: 5rem;
   margin-bottom: 70px;
-  text-align: center;
-  width: 100%;
-  top: 30px;
 }
 
-.cbWrap h1 .graphic{
-  background: #770422;
-  margin: 15px auto 0;
-  height: 10px;
-  width: 70px;
+.cbWrap h1{
+  top: 30px;
 }
 
 .cbWrap > h2{
@@ -55,6 +51,9 @@
   }
 }
 
+/* The profile card: the same card as comics and publishers (see
+   components/comicCard), one centered card. The photo is cover-shaped,
+   so your profile reads as your own "hero card". */
 .profileCard{
   margin: 0 auto 80px;
   padding-top: 24px;
@@ -107,7 +106,10 @@
   padding: 40px 0;
   text-align: center;
 }
-
+/* ============================================================
+   "Your Hero-Log": collection, sale and wish list totals, each a
+   link to its page. Mobile-first: stacked, then three across.
+   ============================================================ */
 .stats{
   margin: -40px auto 100px;
   width: min(620px, 92%);

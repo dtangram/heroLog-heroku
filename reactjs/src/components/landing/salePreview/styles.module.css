@@ -1,8 +1,10 @@
-/* ============================================================
-   Landing page: Comics for Sale preview. Mobile-first.
-   Its own class instead of the global .comicSaleWrapper, whose
-   "article p" rules would restyle the text inside the cards.
-   ============================================================ */
+.srOnly{
+  composes: srOnly from '../../shared/srOnly.module.css';
+}
+.skeletonLine{
+  composes: skeletonLine from '../../shared/skeletons.module.css';
+}
+
 .saleSection{
   background: #FFF;
   display: inline-block;
@@ -15,18 +17,6 @@
   color: #2B2B2B;
   /* The logo hangs into this section; 5% alone overlapped it on phones */
   margin-top: max(56px, 5%);
-}
-
-.srOnly{
-  border: 0;
-  clip: rect(0 0 0 0);
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  padding: 0;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
 }
 
 /* Nothing listed yet */
@@ -91,11 +81,6 @@
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.ctaActions .ctaPrimary{
-  background: #770422;
-  color: #FFF;
-}
-
 .ctaActions .ctaPrimary:hover{
   background: #5A0319;
   color: #FFF;
@@ -107,6 +92,7 @@
   color: #770422;
 }
 
+.ctaActions .ctaPrimary,
 .ctaActions .ctaSecondary:hover{
   background: #770422;
   color: #FFF;
@@ -159,9 +145,9 @@
 .skeletonLine{
   animation: skeletonShimmer 1.4s ease-in-out infinite;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.12) 25%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.12) 75%);
-  background-size: 200% 100%;
-  border-radius: 6px;
-  display: block;
+}
+
+.skeletonLine{
   height: 1.4rem;
   margin: 0 auto;
   width: 80%;

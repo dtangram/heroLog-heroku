@@ -6,24 +6,30 @@
   margin: 0;
   outline: 0;
   padding: 0; }
-  
+
 :focus-visible {
   border-radius: 2px;
   box-shadow: 0 0 0 2px #FFF;
   outline: 3px solid #770422 !important;
   outline-offset: 2px; }
-  
+
+/* On the dark header and footer, a green ring reads better */
 header :focus-visible,
 footer :focus-visible {
   box-shadow: 0 0 0 2px #2B2B2B;
   outline-color: #AECEAB !important; }
-  
+
+/* The page content gets focus from the skip link; no ring needed there */
 #content:focus {
   outline: 0 !important; }
 
+/* MENU LABELS ================================= */
+/* Two-word labels (SIGN UP, SIGN IN, SIGN OUT) stay on one line */
 header nav a {
   white-space: nowrap; }
 
+/* SKIP LINK =================================== */
+/* Hidden until a keyboard user tabs to it, then shown top left */
 .skipLink {
   background: #770422;
   border-radius: 0 0 4px 0;
@@ -81,11 +87,19 @@ body {
   color: #FFF;
   padding: 0;
   margin: 0; }
-  
+
+/* .loader img{
+  opacity: 0;
+} */
+/* .fadeIn{
+  opacity: 1;
+  -webkit-transition: opacity 6s ease-in-out;
+} */
 .fadeOut {
   opacity: 0;
   -webkit-transition: opacity .5s ease-in-out; }
-  
+
+/* TYPOGRAPHY ================================== */
 h1, h2 {
   font-weight: bold;
   line-height: 70px; }
@@ -122,7 +136,7 @@ header .logoWrap > a {
 p {
   color: #FFF;
   font-size: 2rem; }
-  
+
 span.graphic,
 span[class*="_graphic__"] {
   display: block; }
@@ -197,6 +211,8 @@ figure {
   background: #770422;
   width: 80%; }
 
+/* BASE STRUCTURE =============================== */
+/* The page: header, main and footer, with the footer pushed to the bottom */
 #root {
   display: flex;
   flex-direction: column;
@@ -257,7 +273,7 @@ header {
           margin: 0 auto; } }
     header .logoWrap a .logo figure img {
       width: 100%; }
-    
+
     header .logoWrap a .logo .logoText {
       color: #AECEAB;
       font-family: "Source Sans Pro", Arial, sans-serif;
@@ -446,9 +462,6 @@ section:nth-child(3):not(:where([data-landing])) , section[data-landing="plans"]
     flex-direction: row;
     justify-content: center;
     margin: 0; }
-    section:nth-child(3):not(:where([data-landing])) .container .row .cardWrap , section[data-landing="plans"] .container .row .cardWrap {
-      margin: 0 auto 80px;
-      text-align: center; }
       @media (max-width: 991px) {
         section:nth-child(3):not(:where([data-landing])) .container .row .cardWrap , section[data-landing="plans"] .container .row .cardWrap {
           display: flex;
@@ -538,9 +551,6 @@ section:nth-child(4):not(:where([data-landing])) , section[data-landing="feature
       flex-direction: row;
       justify-content: space-around;
       margin: 0; }
-      section:nth-child(4):not(:where([data-landing])) article .row .cardWrap , section[data-landing="features"] article .row .cardWrap {
-        margin: 0 auto 80px;
-        text-align: center; }
         @media (max-width: 991px) {
           section:nth-child(4):not(:where([data-landing])) article .row .cardWrap , section[data-landing="features"] article .row .cardWrap {
             display: flex;
@@ -604,6 +614,10 @@ section.comicSaleWrapper {
       flex-direction: row;
       justify-content: space-around;
       margin-left: 0; }
+      section:nth-child(3):not(:where([data-landing])) .container .row .cardWrap,
+      section[data-landing="plans"] .container .row .cardWrap,
+      section:nth-child(4):not(:where([data-landing])) article .row .cardWrap,
+      section[data-landing="features"] article .row .cardWrap,
       section.comicSaleWrapper article .row .cardWrap {
         margin: 0 auto 80px;
         text-align: center; }
@@ -640,11 +654,6 @@ section.comicSaleWrapper {
             background-position: 50% 0; } }
       section.comicSaleWrapper article .row :last-child {
         margin-right: 0; }
-
-.cbWrap {
-  background: #FFF;
-  margin-top: 0;
-  padding: 120px 0; }
   .cbWrap h1 {
     color: #2B2B2B;
     left: 0;
@@ -669,9 +678,6 @@ section.comicSaleWrapper {
   .cbWrap section:nth-child(2), .cbWrap section:nth-child(3) {
     background: #AECEAB;
     color: #FFF; }
-  .cbWrap section:nth-child(2) h1 {
-    position: relative;
-    top: auto; }
   .cbWrap .wrapperOne {
     padding: 0; }
   .cbWrap > .cbList .wrapper {
@@ -704,11 +710,6 @@ section.comicSaleWrapper {
       margin: 0; }
     .cbWrap > .cbList .wrapper > h2 {
       margin-top: 5px; }
-    .cbWrap > .cbList .wrapper > h3 {
-      font-size: 2rem;
-      margin-bottom: 20px;
-      text-align: center;
-      text-transform: capitalize; }
     .cbWrap > .cbList .wrapper form {
       background: #D0D2D3;
       border: 1px solid #000;
@@ -724,7 +725,12 @@ section.comicSaleWrapper {
         float: none;
         font-size: 2rem;
         margin-bottom: 25px; }
-      .cbWrap > .cbList .wrapper form > fieldset label:nth-child(1), .cbWrap > .cbList .wrapper form fieldset label:nth-child(3) {
+      .cbWrap > .cbList .wrapper form > fieldset label:nth-child(1),
+      .cbWrap > .cbList .wrapper form fieldset label:nth-child(3),
+      #cbDash > .wrapper form > fieldset label:nth-child(1),
+      #cbDash > .wrapper form fieldset label:nth-child(3),
+      #cbComicForm .cbList > .wrapper form > article > fieldset > label:nth-child(1),
+      #cbComicForm .cbList > .wrapper form > article > fieldset > label:nth-child(3) {
         margin-bottom: 15px;
         width: 100%; }
       .cbWrap > .cbList .wrapper form > fieldset input {
@@ -740,11 +746,8 @@ section.comicSaleWrapper {
         -moz-transition: all 0.30s ease-in-out;
         -ms-transition: all 0.30s ease-in-out;
         -o-transition: all 0.30s ease-in-out; }
-      .cbWrap > .cbList .wrapper form > fieldset input[type='radio'] {
-        height: auto;
-        margin-right: 15px;
-        width: auto; }
-      .cbWrap > .cbList .wrapper form fieldset label.labelRadio {
+      .cbWrap > .cbList .wrapper form fieldset label.labelRadio,
+      #cbDash > .wrapper form fieldset label.labelRadio {
         font-size: 1.5rem;
         margin-right: 15px;
         width: auto; }
@@ -769,6 +772,7 @@ section.comicSaleWrapper {
 .cbList {
   min-height: 610px; }
 
+.cbWrap,
 .cbWrapper {
   background: #FFF;
   margin-top: 0;
@@ -796,20 +800,12 @@ section.comicSaleWrapper {
   .cbWrapper section:nth-child(2), .cbWrapper section:nth-child(3) {
     background: #770422;
     color: #FFF; }
+  .cbWrap section:nth-child(2) h1,
   .cbWrapper section:nth-child(2) h1 {
     position: relative;
     top: auto; }
   .cbWrapper .cbList .wrapperOne {
     padding: 0; }
-  .cbWrapper .cbList > .wrapper {
-    border-radius: 15px;
-    font-size: 1.4rem;
-    font-family: "Lato", Arial, sans-serif;
-    margin: 12% auto 0;
-    background: #770422;
-    width: 40%;
-    padding: 10px 1%;
-    position: relative; }
     .cbWrapper .cbList > .wrapper > article {
       background: #770422;
       border-radius: 15px;
@@ -821,77 +817,16 @@ section.comicSaleWrapper {
       width: 90%; }
     .cbWrapper .cbList > .wrapper > h2 {
       margin-top: 5px; }
-    .cbWrapper .cbList > .wrapper > h3 {
-      font-size: 2rem;
-      margin-bottom: 20px;
-      text-align: center;
-      text-transform: capitalize; }
-    .cbWrapper .cbList > .wrapper form {
-      background: #FFF;
-      display: block;
-      padding: 2.2rem 2rem 2rem;
-      position: relative;
-      top: auto;
-      text-align: left;
-      width: auto; }
-      .cbWrapper .cbList > .wrapper form > fieldset label {
-        color: #770422;
-        float: none;
-        font-size: 2rem;
-        margin-bottom: 25px; }
       .cbWrapper .cbList > .wrapper form > fieldset label:nth-child(1), .cbWrapper .cbList > .wrapper form fieldset label:nth-child(3) {
         margin-bottom: 15px;
         width: 100%; }
-      .cbWrapper .cbList > .wrapper form > fieldset label input {
-        background: transparent;
-        font-size: 1.5rem;
-        padding: .4rem;
-        width: 100%;
-        margin: .5% 0 2%;
-        color: #2B2B2B;
-        border: 0;
-        border-radius: 0;
-        border-bottom: 1px solid #770422;
-        -webkit-transition: all 0.30s ease-in-out;
-        -moz-transition: all 0.30s ease-in-out;
-        -ms-transition: all 0.30s ease-in-out;
-        -o-transition: all 0.30s ease-in-out; }
-      .cbWrapper .cbList > .wrapper form > fieldset input[type='radio'] {
-        height: auto;
-        margin-right: 15px;
-        width: auto; }
       .cbWrapper .cbList > .wrapper form fieldset label.labelRadio {
         font-size: 1.5rem;
         margin-right: 15px;
         width: auto; }
-      .cbWrapper .cbList > .wrapper form article {
-        align-items: center;
-        display: flex;
-        flex-direction: row;
-        justify-content: space-around; }
-        .cbWrapper .cbList > .wrapper form article p {
-          margin: 0;
-          padding: 0;
-          width: auto; }
-        .cbWrapper .cbList > .wrapper form article p a {
-          color: #770422;
-          font-size: 1.5rem;
-          margin: 0;
-          width: auto; }
         .cbWrapper .cbList > .wrapper form article p a .fa-eye {
           display: none; }
         .cbWrapper .cbList > .wrapper form article p a span {
-          width: auto; }
-        .cbWrapper .cbList > .wrapper form article input.submit {
-          font-size: 1.5rem;
-          padding: 5px 10%;
-          border-radius: 4px;
-          background: #AECEAB;
-          color: #770422;
-          border: 1px solid #D0D2D3;
-          margin: 0;
-          cursor: pointer;
-          text-align: center;
           width: auto; }
       .cbWrapper .cbList > .wrapper form div:nth-child(5) {
         text-align: center; }
@@ -923,11 +858,6 @@ section.comicSaleWrapper {
     width: 90%; }
   #cbDash > .wrapper > h2 {
     margin-top: 5px; }
-  #cbDash > .wrapper > h3 {
-    font-size: 2rem;
-    margin-bottom: 20px;
-    text-align: center;
-    text-transform: capitalize; }
   #cbDash > .wrapper form {
     background: #FFF;
     border: 1px solid #2B2B2B;
@@ -937,14 +867,12 @@ section.comicSaleWrapper {
     top: auto;
     text-align: left;
     width: auto; }
+    .cbWrapper .cbList > .wrapper form > fieldset label,
     #cbDash > .wrapper form > fieldset label {
       color: #770422;
       float: none;
       font-size: 2rem;
       margin-bottom: 25px; }
-    #cbDash > .wrapper form > fieldset label:nth-child(1), #cbDash > .wrapper form fieldset label:nth-child(3) {
-      margin-bottom: 15px;
-      width: 100%; }
     #cbDash > .wrapper form > fieldset input {
       background: transparent;
       font-size: 1.5rem;
@@ -959,12 +887,10 @@ section.comicSaleWrapper {
       -moz-transition: all 0.30s ease-in-out;
       -ms-transition: all 0.30s ease-in-out;
       -o-transition: all 0.30s ease-in-out; }
+    .cbWrap > .cbList .wrapper form > fieldset input[type='radio'],
+    .cbWrapper .cbList > .wrapper form > fieldset input[type='radio'],
     #cbDash > .wrapper form > fieldset input[type='radio'] {
       height: auto;
-      margin-right: 15px;
-      width: auto; }
-    #cbDash > .wrapper form fieldset label.labelRadio {
-      font-size: 1.5rem;
       margin-right: 15px;
       width: auto; }
     #cbDash > .wrapper form input.submit {
@@ -985,6 +911,7 @@ section.comicSaleWrapper {
     #cbDash > .wrapper p a {
       margin-right: 50px; }
 
+.cbWrapper .cbList > .wrapper,
 #cbComicForm .cbList > .wrapper {
   border-radius: 15px;
   font-size: 1.4rem;
@@ -996,11 +923,7 @@ section.comicSaleWrapper {
   position: relative; }
   #cbComicForm .cbList > .wrapper > h2 {
     margin-top: 5px; }
-  #cbComicForm .cbList > .wrapper > h3 {
-    font-size: 2rem;
-    margin-bottom: 20px;
-    text-align: center;
-    text-transform: capitalize; }
+  .cbWrapper .cbList > .wrapper form,
   #cbComicForm .cbList > .wrapper form {
     background: #FFF;
     display: block;
@@ -1016,9 +939,7 @@ section.comicSaleWrapper {
       float: none;
       font-size: 1.5rem;
       margin-bottom: 25px; }
-    #cbComicForm .cbList > .wrapper form > article > fieldset > label:nth-child(1), #cbComicForm .cbList > .wrapper form > article > fieldset > label:nth-child(3) {
-      margin-bottom: 15px;
-      width: 100%; }
+    .cbWrapper .cbList > .wrapper form > fieldset label input,
     #cbComicForm .cbList > .wrapper form > article > fieldset > label input {
       background: transparent;
       font-size: 1.5rem;
@@ -1042,15 +963,18 @@ section.comicSaleWrapper {
       height: auto;
       margin-left: 15px;
       width: auto; }
+    .cbWrapper .cbList > .wrapper form article,
     #cbComicForm .cbList > .wrapper form article {
       align-items: center;
       display: flex;
       flex-direction: row;
       justify-content: space-around; }
+      .cbWrapper .cbList > .wrapper form article p,
       #cbComicForm .cbList > .wrapper form article p {
         margin: 0;
         padding: 0;
         width: auto; }
+      .cbWrapper .cbList > .wrapper form article p a,
       #cbComicForm .cbList > .wrapper form article p a {
         color: #770422;
         font-size: 1.5rem;
@@ -1060,6 +984,7 @@ section.comicSaleWrapper {
         display: none; }
       #cbComicForm .cbList > .wrapper form article p a span {
         width: auto; }
+      .cbWrapper .cbList > .wrapper form article input.submit,
       #cbComicForm .cbList > .wrapper form article input.submit {
         font-size: 1.5rem;
         padding: 5px 10%;
@@ -1093,8 +1018,6 @@ section.comicSaleWrapper {
     #cbComicForm .cbList .container .row div .figure img {
       margin: 0 auto 50px; } }
 
-/* Removed from CSS Module and added here for responsive behavior because style wouldn't respond to screen sizes
-while in CSS Module */
 #cbComBookListIssues, #cbSale, #cbWishList, #cbVeiwMessage {
   background: #FFF;
   margin-top: 150px;
@@ -1146,16 +1069,31 @@ while in CSS Module */
         padding: 0; }
         #cbComBookListIssues > h2 > section a p:hover, #cbSale > h2 > section a p:hover, #cbWishList > h2 > section a p:hover, #cbVeiwMessage > h2 > section a p:hover {
           color: #770422; }
-  #cbComBookListIssues > h2 section a figure, #cbComBookListIssues .comicWrap .paraWrap > section .editStyle figure,
-  #cbComBookListIssues .comicWrap .paraWrap > section .deleteStyle figure, #cbSale > h2 section a figure, #cbSale .comicWrap .paraWrap > section .editStyle figure,
-  #cbSale .comicWrap .paraWrap > section .deleteStyle figure, #cbWishList > h2 section a figure, #cbWishList .comicWrap .paraWrap > section .editStyle figure,
-  #cbWishList .comicWrap .paraWrap > section .deleteStyle figure, #cbVeiwMessage > h2 section a figure, #cbVeiwMessage .comicWrap .paraWrap > section .editStyle figure,
-  #cbVeiwMessage .comicWrap .paraWrap > section .deleteStyle figure {
+  #cbComBookListIssues > h2 section a figure,
+  #cbComBookListIssues .comicWrap .paraWrap > section .editStyle figure,
+  #cbComBookListIssues .comicWrap .paraWrap > section .deleteStyle figure,
+  #cbSale > h2 section a figure,
+  #cbSale .comicWrap .paraWrap > section .editStyle figure,
+  #cbSale .comicWrap .paraWrap > section .deleteStyle figure,
+  #cbWishList > h2 section a figure,
+  #cbWishList .comicWrap .paraWrap > section .editStyle figure,
+  #cbWishList .comicWrap .paraWrap > section .deleteStyle figure,
+  #cbVeiwMessage > h2 section a figure,
+  #cbVeiwMessage .comicWrap .paraWrap > section .editStyle figure,
+  #cbVeiwMessage .comicWrap .paraWrap > section .deleteStyle figure,
+  #cbVeiwMessage .cbList .viewMessage article > section .replyStyle figure,
+  #cbVeiwMessage .cbList .viewMessage article > section button figure {
     margin: 0 10px 0 0;
     padding: 0; }
-  /* #cbComBookListIssues section:nth-child(4), #cbSale section:nth-child(4), #cbWishList section:nth-child(4), #cbVeiwMessage section:nth-child(4) {
-    background: transparent; } */
-  #cbComBookListIssues .cbList > h3, #cbSale .cbList > h3, #cbWishList .cbList > h3, #cbVeiwMessage .cbList > h3 {
+  
+  .cbWrap > .cbList .wrapper > h3,
+  .cbWrapper .cbList > .wrapper > h3,
+  #cbDash > .wrapper > h3,
+  #cbComicForm .cbList > .wrapper > h3,
+  #cbComBookListIssues .cbList > h3,
+  #cbSale .cbList > h3,
+  #cbWishList .cbList > h3,
+  #cbVeiwMessage .cbList > h3 {
     font-size: 2rem;
     margin-bottom: 20px;
     text-align: center;
@@ -1276,16 +1214,14 @@ while in CSS Module */
               overflow: visible;
               padding: 16px 5%;
               text-align: center; } }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track {
+        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track,
+        #cbSale .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track,
+        #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track,
+        #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-track,
+        #cbVeiwMessage .cbList .viewMessage article > p:nth-child(5)::-webkit-scrollbar-track {
           -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
           background-color: #F5F5F5;
           border-radius: 10px; }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar {
-          width: 10px;
-          background-color: #025d88; }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb {
-          border-radius: 10px;
-          background-image: -webkit-gradient(linear, left bottom, left top, color-stop(0.44, #3E1142), color-stop(0.72, #3E1142), color-stop(0.86, #3E1142)); }
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > p, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > p, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > p, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > p {
           font-size: 1.6rem;
           line-height: initial;
@@ -1327,9 +1263,6 @@ while in CSS Module */
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > p a, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > p a, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > p a, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > p a {
           color: #AECEAB;
           font-size: 2rem; }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after {
-          background: #AECEAB;
-          width: 80%; }
         @media (max-width: 800px) {
           #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > p a span, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > p a span, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > p a span, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > p a span {
             padding-right: 30px; } }
@@ -1341,17 +1274,6 @@ while in CSS Module */
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap section, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap section, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap section, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap section {
           margin-bottom: 0;
           padding-right: 3%; }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle, #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle {
-          align-items: center;
-          display: flex;
-          flex-direction: row; }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p, #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
-        #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
-        #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
-        #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p {
-          margin: 0;
-          padding: 0; }
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p, #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p, #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle figure :nth-child(1),
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle figure :nth-child(1), #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
@@ -1374,9 +1296,6 @@ while in CSS Module */
           min-height: auto;
           padding-top: 0;
           width: auto; }
-        #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after {
-          background: #AECEAB;
-          width: 80%; }
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle figure :nth-child(1), #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle figure :nth-child(1), #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle figure :nth-child(1), #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle figure :nth-child(1), #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span {
           color: #AECEAB; }
         #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle, #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle, #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle, #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle {
@@ -1467,13 +1386,17 @@ while in CSS Module */
       padding: 3% 2%;
       white-space: pre-line;
       width: 350px; }
-    #cbVeiwMessage .cbList .viewMessage article > p:nth-child(5)::-webkit-scrollbar-track {
-      -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-      background-color: #F5F5F5;
-      border-radius: 10px; }
+    #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar,
+    #cbSale .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar,
+    #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar,
+    #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar,
     #cbVeiwMessage .cbList .viewMessage article > p:nth-child(5)::-webkit-scrollbar {
       width: 10px;
       background-color: #025d88; }
+    #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb,
+    #cbSale .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb,
+    #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb,
+    #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap::-webkit-scrollbar-thumb,
     #cbVeiwMessage .cbList .viewMessage article > p:nth-child(5)::-webkit-scrollbar-thumb {
       border-radius: 10px;
       background-image: -webkit-gradient(linear, left bottom, left top, color-stop(0.44, #3E1142), color-stop(0.72, #3E1142), color-stop(0.86, #3E1142)); }
@@ -1484,11 +1407,34 @@ while in CSS Module */
       justify-content: space-between;
       margin-bottom: 0;
       text-align: left; }
-      #cbVeiwMessage .cbList .viewMessage article > section .replyStyle, #cbVeiwMessage .cbList .viewMessage article > section button {
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle,
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle,
+      #cbVeiwMessage .cbList .viewMessage article > section .replyStyle,
+      #cbVeiwMessage .cbList .viewMessage article > section button {
         align-items: center;
         display: flex;
         flex-direction: row; }
-      #cbVeiwMessage .cbList .viewMessage article > section .replyStyle p, #cbVeiwMessage .cbList .viewMessage article > section .replyStyle span, #cbVeiwMessage .cbList .viewMessage article > section .deleteStyle p {
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p,
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle p,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle span,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .deleteStyle p,
+      #cbVeiwMessage .cbList .viewMessage article > section .replyStyle p,
+      #cbVeiwMessage .cbList .viewMessage article > section .replyStyle span,
+      #cbVeiwMessage .cbList .viewMessage article > section .deleteStyle p {
         margin: 0;
         padding: 0; }
       #cbVeiwMessage .cbList .viewMessage article > section .replyStyle p, #cbVeiwMessage .cbList .viewMessage article > section .replyStyle span, #cbVeiwMessage .cbList .viewMessage article > section .deleteStyle p, #cbVeiwMessage .cbList .viewMessage article > section .replyStyle figure :nth-child(1),
@@ -1503,9 +1449,14 @@ while in CSS Module */
         min-height: auto;
         padding-top: 0;
         width: auto; }
-      #cbVeiwMessage .cbList .viewMessage article > section .replyStyle figure {
-        margin: 0 10px 0 0;
-        padding: 0; }
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > p a:hover::after,
+      #cbComBookListIssues .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after,
+      #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after,
+      #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after,
+      #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section .editStyle a:hover::after,
       #cbVeiwMessage .cbList .viewMessage article > section .replyStyle a:hover::after {
         background: #AECEAB;
         width: 80%; }
@@ -1532,9 +1483,6 @@ while in CSS Module */
         background: #2B2B2B; }
       #cbVeiwMessage .cbList .viewMessage article > section button figure, #cbVeiwMessage .cbList .viewMessage article > section button p {
         line-height: normal; }
-      #cbVeiwMessage .cbList .viewMessage article > section button figure {
-        margin: 0 10px 0 0;
-        padding: 0; }
       #cbVeiwMessage .cbList .viewMessage article > section button p {
         color: #770422;
         margin: 0;
@@ -1595,11 +1543,13 @@ footer {
     display: flex;
     flex-direction: row;
     gap: 6px; }
+    
     footer ul li, footer ul p {
       margin-right: 0; }
     footer ul li {
       cursor: pointer;
       font-size: 1.5rem; }
+      
       footer ul li a {
         align-items: center;
         display: inline-flex;
@@ -1612,6 +1562,12 @@ footer {
       footer ul {
         justify-content: center; } }
 
+/* ============================================================
+   Sale, Wish List and Messages: Delete looks like Edit
+   (light-green text with an icon) instead of a filled button, so
+   the destructive action doesn't stand out. It still asks to confirm.
+   "button" in each selector makes these win over the rules above.
+   ============================================================ */
 #cbSale .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,
 #cbWishList .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,
 #cbVeiwMessage .cbList section > article .comicSec .comicWrap .paraWrap > section button.deleteStyle,

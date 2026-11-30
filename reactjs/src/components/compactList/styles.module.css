@@ -1,3 +1,19 @@
+.name{
+  composes: name from '../shared/comicItems.module.css';
+}
+
+.action{
+  composes: action from '../shared/comicItems.module.css';
+}
+
+.actions{
+  composes: actions from '../shared/comicItems.module.css';
+}
+
+.label{
+  composes: label from '../shared/comicItems.module.css';
+}
+
 /* CompactList, mobile first: one burgundy row per item, the name above its actions.
    The !important values override the global section rules in css/main.css and
    the Dashboard's ".cbWrap section:nth-child(2)" green background. */
@@ -46,11 +62,10 @@
 }
 
 .name {
-  color: #FFF;
-  font-size: 2rem;
-  font-weight: 700;
   overflow-wrap: anywhere;
-  text-align: center;
+}
+
+.name {
   text-decoration: none;
 }
 
@@ -58,72 +73,25 @@
   color: #AECEAB;
 }
 
-.name:focus-visible,
-.action:focus-visible {
+.name:focus-visible {
   border-radius: 2px;
   outline: 2px solid #AECEAB;
   outline-offset: 4px;
 }
 
 .actions {
-  display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  justify-content: center;
-  list-style: none;
+}
+
+.actions {
   margin: 0;
   padding: 0;
 }
 
-.actions > li {
-  display: flex;
-}
-
 /* At least 44px tall, so each action is easy to tap */
 .action {
-  align-items: center;
-  background: transparent;
-  border: none;
-  color: #AECEAB;
-  cursor: pointer;
-  display: inline-flex;
-  font-family: "Lato", Arial, sans-serif;
-  font-size: 1.6rem;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0;
-  text-decoration: none;
   width: auto;
-}
-
-.action:hover {
-  color: #AECEAB;
-}
-
-/* Hover: a green line grows from the center under the word */
-.label {
-  display: inline-block;
-}
-
-.label::after {
-  background: #AECEAB;
-  content: '';
-  display: block;
-  height: 2px;
-  margin: auto;
-  transition: width 0.5s ease;
-  width: 0;
-}
-
-.action:hover .label::after,
-.action:focus-visible .label::after {
-  width: 90%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .label::after {
-    transition: none;
-  }
 }
 
 /* From 500px: rounded rows inside the same width as the cards */

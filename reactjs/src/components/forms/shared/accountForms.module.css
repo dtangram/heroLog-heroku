@@ -1,0 +1,80 @@
+.signupMain{
+  height: 950px;
+  padding-top: 110px;
+  padding-bottom: 50px;
+}
+
+.signupMain h1{
+  font-size: 5rem;
+  line-height: 105px;
+  margin: 0 auto 40px;
+  text-align: center;
+  width: 100%;
+  top: 0;
+}
+
+.signupMain h1 .graphic{
+  background: #770422;
+  height: 10px;
+  margin: 0 auto;
+  width: 70px;
+}
+
+.wrapper{
+  padding: 0 0 5px;
+  position: relative;
+  width: auto;
+}
+
+.wrapper form{
+  margin: 0 auto;
+  display: block;
+  position: relative;
+  top: 0;
+}
+
+.wrapper form > fieldset label{
+  color: #770422;
+  display: block;
+  float: none;
+  font-size: 1.4rem;
+}
+
+.wrapper form > fieldset > label > input{
+  font-size: 1.5rem;
+  padding: .4rem;
+  width: 100%;
+  margin-bottom: .5% 0 2%;
+  color: #2B2B2B;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #770422;
+  -webkit-transition: all 0.30s ease-in-out;
+  -moz-transition: all 0.30s ease-in-out;
+  -ms-transition: all 0.30s ease-in-out;
+  -o-transition: all 0.30s ease-in-out;
+}
+
+.wrapper form > fieldset > label > input.inputBorder:focus{
+  border: 2px solid #770422;
+}
+
+.wrapper form p,
+.wrapper form p a{
+  color: #770422;
+}
+
+.wrapper form p a{
+  font-size: 1.4rem;
+}
+
+.signBCK{
+  background: url(../../../img/comicsHeader.jpg) no-repeat 0 0 / cover;
+  height: inherit;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  top: 0;
+  width: 100%;
+  z-index: -1;
+}
