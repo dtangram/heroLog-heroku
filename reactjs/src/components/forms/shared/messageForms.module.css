@@ -67,6 +67,7 @@
 
 .wrapper form article input.submit{
   border: 1px solid #D0D2D3;
+  margin: 0;
   padding: 5px 0;
   width: 100px;
 }

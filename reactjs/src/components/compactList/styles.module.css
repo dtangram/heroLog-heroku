@@ -63,9 +63,6 @@
 
 .name {
   overflow-wrap: anywhere;
-}
-
-.name {
   text-decoration: none;
 }
 
@@ -82,9 +79,6 @@
 .actions {
   flex-wrap: wrap;
   gap: 4px 20px;
-}
-
-.actions {
   margin: 0;
   padding: 0;
 }
