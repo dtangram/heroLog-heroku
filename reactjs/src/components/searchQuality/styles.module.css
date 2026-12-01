@@ -1,0 +1,209 @@
+.cbWrap{
+  composes: cbWrap from '../shared/pageHeader.module.css';
+  display: inline-block;
+  min-height: 950px;
+  width: 100%;
+}
+
+.graphic{
+  composes: graphic from '../shared/pageHeader.module.css';
+}
+
+.cbWrap h1{
+  margin-bottom: 50px;
+}
+
+.intro{
+  color: #2B2B2B;
+  font-family: "Lato", Arial, sans-serif;
+  font-size: 1.8rem;
+  line-height: 1.5;
+  margin: -20px auto 0;
+  max-width: 56ch;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.container{
+  font-family: "Lato", Arial, sans-serif;
+  margin: 60px auto 150px;
+  width: min(1100px, 92%);
+}
+
+.section{
+  margin-bottom: 48px;
+}
+
+.section h2{
+  color: #770422;
+  font-size: 2.6rem;
+  margin: 0 0 12px;
+  text-align: left;
+}
+
+.meta,
+.status,
+.notice p{
+  color: #2B2B2B;
+  font-size: 1.6rem;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.meta code{
+  background: #F4ECEE;
+  border-radius: 4px;
+  font-size: 1.4rem;
+  padding: 2px 6px;
+}
+
+.status{
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.notice{
+  padding: 40px 0;
+  text-align: center;
+}
+
+.scores{
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+@media (min-width: 500px){
+  .scores{
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px){
+  .scores{
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.scoreCard{
+  background: #770422;
+  border-radius: 6px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  color: #FFF;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 16px;
+  text-align: center;
+}
+
+.scoreNumber{
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.scoreLabel{
+  font-size: 1.8rem;
+  font-weight: bold;
+}
+
+.scoreDetail{
+  font-size: 1.4rem;
+  opacity: 0.9;
+}
+
+.problems{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.problems li{
+  background: #F4F4F4;
+  border-radius: 20px;
+  color: #2B2B2B;
+  font-size: 1.4rem;
+  padding: 6px 14px;
+}
+
+.problems .problem{
+  background: #FFF5F5;
+  color: #9B1C1C;
+}
+
+/* Wide tables scroll sideways on phones; focusable so keyboards can scroll them */
+.tableScroll{
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-top: 0;
+}
+
+.tableScroll:focus-visible{
+  outline: 3px solid #AECEAB;
+  outline-offset: 2px;
+}
+
+.table{
+  border-collapse: collapse;
+  color: #2B2B2B;
+  font-size: 1.4rem;
+  min-width: 720px;
+  width: 100%;
+}
+
+.table th,
+.table td{
+  border-bottom: 1px solid #E2E8F0;
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th{
+  background: #F4ECEE;
+  color: #770422;
+  white-space: nowrap;
+}
+
+.table tbody th{
+  font-weight: bold;
+}
+
+.notes{
+  list-style: disc outside;
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Overrides the site's global button rules (green, 54% wide) */
+.button{
+  background: #770422;
+  border-radius: 4px;
+  color: #FFF;
+  cursor: pointer;
+  font-family: "Lato", Arial, sans-serif;
+  font-size: 1.6rem;
+  font-weight: bold;
+  margin: 0;
+  min-height: 44px;
+  padding: 10px 20px;
+  width: auto;
+}
+
+.button:hover{
+  background: #5A0319;
+  color: #FFF;
+}
+
+.button:focus-visible{
+  outline: 3px solid #AECEAB;
+  outline-offset: 2px;
+}

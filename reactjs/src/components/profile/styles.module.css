@@ -112,7 +112,8 @@
   width: min(620px, 92%);
 }
 
-.cbWrap .stats .statsHeading{
+.cbWrap .stats .statsHeading,
+.cbWrap .admin .statsHeading{
   color: #2B2B2B;
   font-size: 2.4rem;
   margin: 0 0 16px;
@@ -185,4 +186,43 @@
     transform: none;
     transition: none;
   }
+}
+
+/* Admin tools on your own profile: only shown to admins (the API checks too) */
+.admin{
+  margin: -60px auto 100px;
+  text-align: center;
+  width: min(620px, 92%);
+}
+
+.adminLink{
+  border: 2px solid #770422;
+  border-radius: 6px;
+  color: #770422;
+  display: inline-block;
+  font-family: "Lato", Arial, sans-serif;
+  font-size: 1.6rem;
+  font-weight: bold;
+  min-height: 44px;
+  padding: 10px 20px;
+  text-decoration: none;
+}
+
+.adminLink:hover,
+.adminLink:focus-visible{
+  background: #770422;
+  color: #FFF;
+  text-decoration: none;
+}
+
+.adminLink:focus-visible{
+  outline: 3px solid #AECEAB;
+  outline-offset: 2px;
+}
+
+.cbWrap .admin .adminNote{
+  color: #2B2B2B;
+  font-family: "Lato", Arial, sans-serif;
+  font-size: 1.4rem;
+  margin: 8px 0 0;
 }

@@ -15,6 +15,7 @@ import wishlistRouter from './routes/wishlist';
 import usersRouter from './routes/user';
 import authRouter from './routes/auth';
 import passwordresetRouter from './routes/passwordreset';
+import adminRouter from './routes/admin';
 import emailPasswordResetRouter from './routes/emailpasswordreset';
 import searchRouter from './routes/search';
 import s3Router from './routes/s3upload';
@@ -188,6 +189,7 @@ const API_ROUTES: Array<[string, Router]> = [
   ['/insights', collectionInsights],
   ['/search', searchRouter],
   ['/s3', s3Router],
+  ['/admin', adminRouter],
 ];
 
 for (const [routePath, router] of API_ROUTES) {

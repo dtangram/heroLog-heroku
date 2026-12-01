@@ -11,6 +11,7 @@ import { showAlert, showConfirm } from '../dialog';
 import { AccountCircle } from '@mui/icons-material';
 import { countLabel } from '../../utils/collection';
 import { clearSession } from '../../utils/session';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 
 
 /** "—" while a total is still loading, so a 0 never flashes before the real number */
@@ -30,6 +31,7 @@ const Profile = ({
   const signedInId = localStorage.getItem('id') || '';
   const profileId = routeUserId ?? id;
   const isOwnProfile = Boolean(profileId) && profileId === signedInId;
+  const isAdmin = useIsAdmin(isOwnProfile);
 
   // Totals for "Your Hero-Log": only on your own profile
   useEffect(() => {
@@ -222,6 +224,16 @@ const Profile = ({
               </RRLink>
             </li>
           </ul>
+        </nav>
+      )}
+
+      {isOwnProfile && isAdmin && (
+        <nav className={styles.admin} aria-labelledby="adminTools">
+          <h2 id="adminTools" className={styles.statsHeading}>Admin</h2>
+          <RRLink className={styles.adminLink} to="/admin/search-quality">
+            Search quality
+          </RRLink>
+          <p className={styles.adminNote}>Only you can see this.</p>
         </nav>
       )}
     </article>

@@ -31,6 +31,7 @@ export const PAGE_TITLES: Array<[string, string | ((params: PageParams) => strin
 
   ['/intel/:userId', 'Collection Insights'],
   ['/search/:userId', 'Search the Multiverse'],
+  ['/admin/search-quality', 'Search Quality'],
 
   ['/sale/:userId', SALE_LIST_TITLE],
   ['/forms/saleform/new/:userId', 'Sell a Comic'],
