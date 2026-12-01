@@ -50,7 +50,7 @@ describe('summarizeSearchCalls', () => {
     query.mockResolvedValue([{
       model: 'claude-haiku-5-5', promptVersion: 2, searches: '10', cachedSearches: '6',
       medianMs: 3900, p95Ms: '7100.5', avgInputTokens: '850.0000', avgOutputTokens: '2400', inputTokens: '3400', outputTokens: '9600',
-      emptyReplies: '0', invalidReplies: '1', errors: '0',
+      partialReplies: '0', emptyReplies: '0', invalidReplies: '1', errors: '0',
     }]);
 
     const [row] = await summarizeSearchCalls(30);
@@ -62,7 +62,7 @@ describe('summarizeSearchCalls', () => {
   it('keeps averages empty when every search came from a saved list', async () => {
     query.mockResolvedValue([{
       model: 'm', promptVersion: 2, searches: '3', cachedSearches: '3', medianMs: null, p95Ms: null,
-      avgInputTokens: null, avgOutputTokens: null, inputTokens: '0', outputTokens: '0', emptyReplies: '0', invalidReplies: '0', errors: '0',
+      avgInputTokens: null, avgOutputTokens: null, inputTokens: '0', outputTokens: '0', partialReplies: '0', emptyReplies: '0', invalidReplies: '0', errors: '0',
     }]);
 
     const [row] = await summarizeSearchCalls(7);

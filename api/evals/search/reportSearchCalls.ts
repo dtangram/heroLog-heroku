@@ -25,7 +25,7 @@ const report = (row: SearchSummaryRow): string[] => {
     `  asked Claude        ${asked}`,
     `  Claude time         median ${ms(row.medianMs)}, slowest 5% over ${ms(row.p95Ms)}`,
     `  tokens per answer   ${round(row.avgInputTokens)} in, ${round(row.avgOutputTokens)} out`,
-    `  problems            ${row.emptyReplies} empty, ${row.invalidReplies} unusable, ${row.errors} failed (${percent(row.emptyReplies + row.invalidReplies + row.errors, asked)} of Claude answers)`,
+    `  problems            ${row.partialReplies} cut off, ${row.emptyReplies} empty, ${row.invalidReplies} unusable, ${row.errors} failed (${percent(row.partialReplies + row.emptyReplies + row.invalidReplies + row.errors, asked)} of Claude answers)`,
     cost === null
       ? '  cost                set SEARCH_INPUT_USD_PER_MTOK and SEARCH_OUTPUT_USD_PER_MTOK to estimate'
       : `  cost                about $${cost.toFixed(2)} (${asked ? `$${(cost / asked).toFixed(4)} per answer from Claude` : 'no answers from Claude'})`,

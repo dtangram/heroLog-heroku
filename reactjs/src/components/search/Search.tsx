@@ -9,7 +9,7 @@ import { fetchWishlists } from '../../store/wishlist/actions';
 import { ClaudeResultList, CollectionResultCard } from './ResultCards';
 import { useEnrichment } from '../../hooks/useEnrichment';
 import styles from './styles.module.css';
-import { SKELETON_COUNT, SLOW_MESSAGE } from '../../constants/search';
+import { MORE_SKELETONS, SKELETON_COUNT, SLOW_MESSAGE } from '../../constants/search';
 
 /** Placeholder cards shaped like real results while a search runs. */
 const ResultSkeletons: React.FC<{ count: number }> = ({ count }) => (
@@ -182,7 +182,7 @@ const Search: React.FC = () => {
           )}
 
           {/* Searching: keep the form, show placeholder cards where results will appear */}
-          {isLoading && (
+          {isLoading && !hasResults && (
             <section className={styles.results} aria-busy="true">
               <p className={styles.searchStatus} role="status">
                 <BeatLoader size={8} color="#770422" aria-hidden="true" />
@@ -233,6 +233,17 @@ const Search: React.FC = () => {
                 userId={localStorage.getItem('id') || ''}
                 ownedCounts={searchedMode === 'missing' ? ownedCounts : {}}
               />
+            </section>
+          )}
+
+          {/* Comics still arriving: say so under the ones already shown */}
+          {isLoading && hasResults && (
+            <section className={styles.results} aria-busy="true">
+              <p className={styles.searchStatus} role="status">
+                <BeatLoader size={8} color="#770422" aria-hidden="true" />
+                <span>Finding more comics…</span>
+              </p>
+              <ResultSkeletons count={MORE_SKELETONS} />
             </section>
           )}
 

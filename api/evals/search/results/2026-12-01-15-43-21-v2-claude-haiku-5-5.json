@@ -1,0 +1,141 @@
+{
+  "summary": {
+    "model": "claude-haiku-5-5",
+    "promptVersion": 2,
+    "runsPerCase": 3,
+    "cases": 6,
+    "recall": 0.8444444444444443,
+    "groupAccuracy": 0.9,
+    "listOverlap": 0.39362396890287665,
+    "groupAgreement": 0.8394586894586894,
+    "formatFailures": 1,
+    "errors": 0,
+    "forbiddenFound": 0,
+    "nonStorylineGrouped": 0,
+    "duplicates": 6,
+    "inputTokens": 9990,
+    "outputTokens": 98540
+  },
+  "results": [
+    {
+      "id": "knightfall",
+      "query": "Knightfall",
+      "runs": 3,
+      "formatFailures": 0,
+      "errors": 0,
+      "recall": 1,
+      "groupAccuracy": 1,
+      "forbiddenFound": 0,
+      "nonStorylineGrouped": 0,
+      "duplicates": 0,
+      "listOverlap": 0.45021645021645024,
+      "groupAgreement": 1,
+      "inputTokens": 1659,
+      "outputTokens": 16950,
+      "missing": [],
+      "wrongGroups": []
+    },
+    {
+      "id": "knightfall-misspelled",
+      "query": "nightfall batman",
+      "runs": 3,
+      "formatFailures": 0,
+      "errors": 0,
+      "recall": 0.6666666666666666,
+      "groupAccuracy": 0.5,
+      "forbiddenFound": 0,
+      "nonStorylineGrouped": 0,
+      "duplicates": 0,
+      "listOverlap": 0.054040404040404035,
+      "groupAgreement": 1,
+      "inputTokens": 1662,
+      "outputTokens": 13944,
+      "missing": [
+        "Batman #497"
+      ],
+      "wrongGroups": [
+        {
+          "title": "Batman #497",
+          "expected": "Main story",
+          "got": "Related"
+        }
+      ]
+    },
+    {
+      "id": "death-of-superman",
+      "query": "The Death of Superman",
+      "runs": 3,
+      "formatFailures": 0,
+      "errors": 0,
+      "recall": 0.7777777777777777,
+      "groupAccuracy": 1,
+      "forbiddenFound": 0,
+      "nonStorylineGrouped": 0,
+      "duplicates": 0,
+      "listOverlap": 0.3675848364938246,
+      "groupAgreement": 0.7333333333333333,
+      "inputTokens": 1665,
+      "outputTokens": 15364,
+      "missing": [
+        "Justice League America #69"
+      ],
+      "wrongGroups": []
+    },
+    {
+      "id": "infinity-gauntlet",
+      "query": "Infinity Gauntlet",
+      "runs": 3,
+      "formatFailures": 0,
+      "errors": 0,
+      "recall": 0.7777777777777777,
+      "groupAccuracy": 1,
+      "forbiddenFound": 0,
+      "nonStorylineGrouped": 0,
+      "duplicates": 1,
+      "listOverlap": 0.5571464646464647,
+      "groupAgreement": 0.6923076923076923,
+      "inputTokens": 1674,
+      "outputTokens": 12847,
+      "missing": [
+        "Thanos Quest #1"
+      ],
+      "wrongGroups": []
+    },
+    {
+      "id": "civil-war",
+      "query": "Marvel Civil War",
+      "runs": 3,
+      "formatFailures": 0,
+      "errors": 0,
+      "recall": 1,
+      "groupAccuracy": 1,
+      "forbiddenFound": 0,
+      "nonStorylineGrouped": 0,
+      "duplicates": 0,
+      "listOverlap": 0.4621674227259986,
+      "groupAgreement": 0.6111111111111112,
+      "inputTokens": 1668,
+      "outputTokens": 15970,
+      "missing": [],
+      "wrongGroups": []
+    },
+    {
+      "id": "not-a-storyline",
+      "query": "Spider-Man",
+      "runs": 3,
+      "formatFailures": 1,
+      "errors": 0,
+      "recall": null,
+      "groupAccuracy": null,
+      "forbiddenFound": 0,
+      "nonStorylineGrouped": 0,
+      "duplicates": 5,
+      "listOverlap": 0.47058823529411764,
+      "groupAgreement": 1,
+      "inputTokens": 1662,
+      "outputTokens": 23465,
+      "missing": [],
+      "wrongGroups": []
+    }
+  ]
+}

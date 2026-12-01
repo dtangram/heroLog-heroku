@@ -71,9 +71,9 @@
 /* The styles above are for phones; these build up for larger screens (mobile-first) */
 
 @media (min-width: 601px){
-  /* Two columns of fields once there's room */
+  /* Two columns of fields once there's room, both starting at the top */
   .wrapper form > article.fields{
-    align-items: center;
+    align-items: flex-start;
     flex-direction: row;
   }
 }

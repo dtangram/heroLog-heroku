@@ -44,6 +44,23 @@ interface CachedSearch {
   ownedCounts: OwnedCounts;
 }
 
+/**
+ * What to tell the collector when a search fails. The API sends 503 only for
+ * My Collection, when the AI service behind it is out of credits or busy.
+ * Heroku also answers 503 (or 504) when a request runs past 30 seconds, which a
+ * long All Comics or Find Missing answer can. The server still finishes that
+ * search and saves the list, so the same search again shortly is quick.
+ */
+export const searchErrorMessage = (searchMode: SearchMode, status: number | undefined): string => {
+  if (searchMode === 'collection' && status === 503) {
+    return 'Searching your collection is unavailable right now. All Comics and Find Missing still work.';
+  }
+  if (status === 503 || status === 504) {
+    return 'This search took too long to finish. Try it again in a minute.';
+  }
+  return 'Failed to connect to search service. Please try again.';
+};
+
 /** Text the service may leave out; shown as blank, as before */
 const text = z.string().nullish().transform(value => value ?? '');
 
@@ -78,14 +95,84 @@ const claudeResultSchema = z.object({
   source: text,
 });
 
+const ownedCountsSchema = z.object({
+  'Main story': z.number().optional(),
+  'Tie-in': z.number().optional(),
+  Related: z.number().optional(),
+});
+
 /** A search reply; the results are checked one by one below */
 const searchReplySchema = z.object({
   status: z.string(),
   results: z.array(jsonValueSchema).optional(),
-  owned_counts: z
-    .object({ 'Main story': z.number().optional(), 'Tie-in': z.number().optional(), Related: z.number().optional() })
-    .optional(),
+  owned_counts: ownedCountsSchema.optional(),
 });
+
+
+/** One line of a streamed All Comics or Find Missing search */
+const streamLineSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('start') }),
+  z.object({ type: z.literal('waiting') }),
+  z.object({ type: z.literal('comic'), comic: jsonValueSchema }),
+  z.object({ type: z.literal('done'), owned_counts: ownedCountsSchema.optional() }),
+  z.object({ type: z.literal('error'), error: z.string() }),
+]);
+
+/** A search request that failed; status is the HTTP status when there was one */
+export class SearchRequestError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
+
+/**
+ * Reads a streamed search (one JSON object per line), handing each comic to
+ * onComic as it arrives. Resolves with the owned counts once the server says
+ * it's done; rejects if the server reports an error or the stream stops early.
+ */
+export const readSearchStream = async (
+  response: Response,
+  onComic: (comic: ClaudeResult) => void
+): Promise<OwnedCounts> => {
+  if (!response.ok || !response.body) {
+    throw new SearchRequestError(`Search failed (${response.status})`, response.status);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const handle = (raw: string): OwnedCounts | null => {
+    if (!raw.trim()) return null;
+    let parsed: JsonValue;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    const line = streamLineSchema.safeParse(parsed);
+    if (!line.success) return null;
+    if (line.data.type === 'comic') readClaudeResults([line.data.comic]).forEach(onComic);
+    if (line.data.type === 'error') throw new SearchRequestError(line.data.error);
+    return line.data.type === 'done' ? line.data.owned_counts ?? {} : null;
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    let newline = buffer.indexOf('\n');
+    while (newline !== -1) {
+      const finished = handle(buffer.slice(0, newline));
+      if (finished) return finished;
+      buffer = buffer.slice(newline + 1);
+      newline = buffer.indexOf('\n');
+    }
+    if (done) {
+      const finished = handle(buffer);
+      if (finished) return finished;
+      throw new SearchRequestError('The search stopped before it finished');
+    }
+  }
+};
 
 /** My Collection results; any that don't look like one are left out */
 const readCollectionResults = (items: JsonValue[]): CollectionResult[] =>
@@ -176,45 +263,62 @@ export const useSearch = (userId: string | undefined) => {
     setClaudeResults([]);
     setOwnedCounts({});
 
+    // Comics shown so far, so a stream that fails partway keeps them on screen
+    let received = 0;
+
     try {
-      const params = { q: trimmed };
-      // Searches need a session (signed in or guest); a collection is searchable only by its owner
-      const config = { params, signal: controller.signal, headers: await sessionHeaders() };
+      const headers = await sessionHeaders();
 
-      const url =
-        searchMode === 'collection' ? `${API_URL}/search/search/${userId}`
-        : searchMode === 'all' ? `${API_URL}/search/search-all`
-        : `${API_URL}/search/search-missing/${userId}`;
+      if (searchMode === 'collection') {
+        // A collection is searchable only by its owner
+        const response = await axios.get(`${API_URL}/search/search/${userId}`, {
+          params: { q: trimmed }, signal: controller.signal, headers,
+        });
+        // A newer search started while this one was running: ignore its answer
+        if (controller.signal.aborted) return;
 
-      const response = await axios.get(url, config);
+        const reply = searchReplySchema.safeParse(response.data);
+        if (reply.success && reply.data.status === 'Success') {
+          const entry: CachedSearch = {
+            at: Date.now(),
+            collectionResults: readCollectionResults(reply.data.results ?? []),
+            claudeResults: [],
+            ownedCounts: {},
+          };
+          cacheRef.current.set(key, entry);
+          setCollectionResults(entry.collectionResults);
+        }
+        return;
+      }
 
-      // A newer search started while this one was running: ignore its answer
+      // All Comics and Find Missing arrive a comic at a time, as Claude writes them
+      const path = searchMode === 'all' ? 'search/search-all/stream' : `search/search-missing/${userId}/stream`;
+      const response = await fetch(`${API_URL}/${path}?${new URLSearchParams({ q: trimmed })}`, {
+        headers, signal: controller.signal,
+      });
+      const comics: ClaudeResult[] = [];
+      const counts = await readSearchStream(response, comic => {
+        if (controller.signal.aborted) return;
+        comics.push(comic);
+        received = comics.length;
+        // The first comics replace the skeletons, so the slow-search note isn't needed
+        clearSlowTimer();
+        setIsSlow(false);
+        setClaudeResults([...comics]);
+      });
       if (controller.signal.aborted) return;
 
-      const reply = searchReplySchema.safeParse(response.data);
-      if (reply.success && reply.data.status === 'Success') {
-        const results = reply.data.results ?? [];
-        const entry: CachedSearch = {
-          at: Date.now(),
-          collectionResults: searchMode === 'collection' ? readCollectionResults(results) : [],
-          claudeResults: searchMode === 'collection' ? [] : readClaudeResults(results),
-          ownedCounts: reply.data.owned_counts ?? {},
-        };
-        cacheRef.current.set(key, entry);
-        setCollectionResults(entry.collectionResults);
-        setClaudeResults(entry.claudeResults);
-        setOwnedCounts(entry.ownedCounts);
-      }
+      cacheRef.current.set(key, { at: Date.now(), collectionResults: [], claudeResults: comics, ownedCounts: counts });
+      setOwnedCounts(counts);
     } catch (err) {
       // A newer search replaced this one; leave the state to it
       if (axios.isCancel(err) || controller.signal.aborted) return;
       console.error('❌ Search error:', err);
-      // 503: the AI service behind collection search is out of credits or busy
-      setError(
-        axios.isAxiosError(err) && err.response?.status === 503
-          ? 'Searching your collection is unavailable right now. All Comics and Find Missing still work.'
-          : 'Failed to connect to search service. Please try again.'
-      );
+      const status = err instanceof SearchRequestError ? err.status
+        : axios.isAxiosError(err) ? err.response?.status : undefined;
+      setError(received > 0
+        ? 'The search stopped before it finished. These are the comics found so far.'
+        : searchErrorMessage(searchMode, status));
     } finally {
       if (abortRef.current === controller) {
         clearSlowTimer();
