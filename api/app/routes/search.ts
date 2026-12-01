@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { ApiResult } from '../types/api';
 import type { JsonValue } from '../types/json';
 import { readSearchResults, saveSearchResults, searchCacheKey } from '../services/searchCache';
+import { recordSearchCall } from '../services/searchMetrics';
 
 const router = express.Router();
 
@@ -246,15 +247,24 @@ const suggestedComicSchema = z.looseObject({
   group: z.string().optional().catch(undefined),
 });
 
+/** Claude answered, but not with a list Search can use (counted apart from a failed request) */
+export class ComicListError extends Error {}
+
 export const parseComicList = (text: string): SuggestedComic[] => {
   const start = text.indexOf('[');
   const end = text.lastIndexOf(']');
   if (start === -1 || end < start) {
-    throw new Error(`No comic list in Claude's reply: ${text.slice(0, 200)}`);
+    throw new ComicListError(`No comic list in Claude's reply: ${text.slice(0, 200)}`);
   }
-  const list = z.array(z.json()).safeParse(JSON.parse(text.slice(start, end + 1)));
+  let parsed: JsonValue;
+  try {
+    parsed = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    throw new ComicListError('Claude\'s reply was not valid JSON');
+  }
+  const list = z.array(z.json()).safeParse(parsed);
   if (!list.success) {
-    throw new Error('Claude\'s reply was not a list of comics');
+    throw new ComicListError('Claude\'s reply was not a list of comics');
   }
   return toSuggestedComics(list.data);
 };
@@ -308,39 +318,93 @@ const getOwnedComics = async (userId: string): Promise<OwnedComicRow[]> => {
   return result.rows;
 };
 
-/** Ask Claude for comics, and log why if none come back */
-const askClaudeForComics = async (q: string): Promise<SuggestedComic[]> => {
+/** Claude's list for a search, with what the answer used */
+export interface ClaudeComicsReply {
+  comics: SuggestedComic[];
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
+/** What a reply that couldn't be used still cost */
+export interface ReplyUsage {
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
+/** A reply Claude sent that held no usable list, with what it used */
+export class UnusableReplyError extends ComicListError {
+  constructor(message: string, readonly usage: ReplyUsage) {
+    super(message);
+  }
+}
+
+/**
+ * Ask Claude for comics (always a fresh answer, never the saved list), and log
+ * why if none come back. The eval (evals/search) calls this directly.
+ */
+export const askClaudeForComics = async (q: string): Promise<ClaudeComicsReply> => {
   const message = await getAnthropic().messages.create({
     model: SEARCH_MODEL,
     max_tokens: SEARCH_MAX_TOKENS,
     messages: [{ role: 'user', content: comicPrompt(q) }]
   });
+  const usage: ReplyUsage = {
+    inputTokens: message.usage?.input_tokens ?? null,
+    outputTokens: message.usage?.output_tokens ?? null,
+  };
 
-  const text = replyText(message.content);
-  const comics = parseComicList(text).map(comic => ({ ...comic, group: normalizeGroup(comic.group) }));
+  let comics: SuggestedComic[];
+  try {
+    comics = parseComicList(replyText(message.content)).map(comic => ({ ...comic, group: normalizeGroup(comic.group) }));
+  } catch (error) {
+    if (error instanceof ComicListError) throw new UnusableReplyError(error.message, usage);
+    throw error;
+  }
 
   if (comics.length === 0) {
     console.warn(
       `⚠️ Claude returned no comics for "${q}" (stop: ${message.stop_reason}, blocks: ${message.content.map(b => b.type).join(', ')})`
     );
   }
-  return comics;
+  return { comics, ...usage };
 };
 
 /**
  * The comics for a search, the same every time: the first list Claude gives
  * is saved and reused, because asking again can give a different list or put
  * an issue in a different group. All Comics and Find Missing both use it.
+ * Every search is recorded (services/searchMetrics.ts) without waiting for it.
  */
 const findComics = async (q: string): Promise<SuggestedComic[]> => {
+  const started = Date.now();
+  const call = { query: q, model: SEARCH_MODEL, promptVersion: SEARCH_PROMPT_VERSION };
+  const elapsed = () => Date.now() - started;
+
   const key = searchCacheKey(q, SEARCH_PROMPT_VERSION, SEARCH_MODEL);
   const saved = await readSearchResults(key);
   if (saved) {
     const comics = toSuggestedComics(saved).map(comic => ({ ...comic, group: normalizeGroup(comic.group) }));
-    if (comics.length > 0) return comics;
+    if (comics.length > 0) {
+      void recordSearchCall({ ...call, cached: true, durationMs: elapsed(), inputTokens: null, outputTokens: null, resultCount: comics.length, outcome: 'ok' });
+      return comics;
+    }
   }
 
-  const comics = await askClaudeForComics(q);
+  let reply: ClaudeComicsReply;
+  try {
+    reply = await askClaudeForComics(q);
+  } catch (error) {
+    const usage = error instanceof UnusableReplyError ? error.usage : { inputTokens: null, outputTokens: null };
+    const outcome = error instanceof ComicListError ? 'invalid' : 'error';
+    void recordSearchCall({ ...call, cached: false, durationMs: elapsed(), ...usage, resultCount: 0, outcome });
+    throw error;
+  }
+
+  const { comics, inputTokens, outputTokens } = reply;
+  void recordSearchCall({
+    ...call, cached: false, durationMs: elapsed(), inputTokens, outputTokens,
+    resultCount: comics.length, outcome: comics.length > 0 ? 'ok' : 'empty',
+  });
   // An empty answer isn't kept, so the next search asks again
   if (comics.length > 0) await saveSearchResults(key, JSON.stringify(comics));
   return comics;

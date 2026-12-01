@@ -2,6 +2,7 @@
 import express, { NextFunction, Response } from 'express';
 import request from 'supertest';
 import type { AuthRequest } from '../../middleware/auth';
+import type { SearchCall } from '../../services/searchMetrics';
 
 const create = jest.fn();
 jest.mock('@anthropic-ai/sdk', () => jest.fn().mockImplementation(() => ({ messages: { create } })));
@@ -16,6 +17,12 @@ jest.mock('../../services/searchCache', () => ({
   ...jest.requireActual('../../services/searchCache'),
   readSearchResults: (key: string) => readSearchResults(key),
   saveSearchResults: (key: string, json: string) => saveSearchResults(key, json),
+}));
+
+// Each search is recorded; the tests check what was recorded
+const recordSearchCall = jest.fn();
+jest.mock('../../services/searchMetrics', () => ({
+  recordSearchCall: (call: SearchCall) => recordSearchCall(call),
 }));
 
 const embed = jest.fn();
@@ -48,11 +55,13 @@ const comics = JSON.stringify([
 const thinkingFirst = {
   content: [{ type: 'thinking', thinking: '…', signature: 'x' }, { type: 'text', text: comics }],
   stop_reason: 'end_turn',
+  usage: { input_tokens: 850, output_tokens: 2400 },
 };
 
 beforeEach(() => {
   create.mockReset();
   readSearchResults.mockReset().mockResolvedValue(null);
+  recordSearchCall.mockReset().mockResolvedValue(undefined);
   saveSearchResults.mockReset().mockResolvedValue(undefined);
   query.mockReset().mockResolvedValue({ rows: [] });
   embed.mockReset().mockResolvedValue({ data: [{ embedding: [0.1, 0.2] }] });
@@ -156,11 +165,49 @@ it('Find Missing drops a comic Claude lists twice', async () => {
 });
 
 it('a reply with no list is an error, not "no comics found"', async () => {
-  create.mockResolvedValue({ content: [{ type: 'thinking', thinking: '…', signature: 'x' }], stop_reason: 'max_tokens' });
+  create.mockResolvedValue({
+    content: [{ type: 'thinking', thinking: '…', signature: 'x' }],
+    stop_reason: 'max_tokens',
+    usage: { input_tokens: 850, output_tokens: 8000 },
+  });
 
   const res = await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
 
   expect(res.status).toBe(500);
+  // Recorded as unusable, with what it still cost
+  expect(recordSearchCall).toHaveBeenCalledWith(expect.objectContaining({
+    cached: false, outcome: 'invalid', inputTokens: 850, outputTokens: 8000, resultCount: 0,
+  }));
+});
+
+it('records an answer from Claude with its tokens and time, and a saved list as cached', async () => {
+  create.mockResolvedValue(thinkingFirst);
+
+  await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
+
+  expect(recordSearchCall).toHaveBeenCalledWith(expect.objectContaining({
+    query: 'Knightfall saga', model: 'claude-haiku-5-5', promptVersion: 2,
+    cached: false, inputTokens: 850, outputTokens: 2400, resultCount: 2, outcome: 'ok',
+  }));
+  expect(recordSearchCall.mock.calls[0][0].durationMs).toEqual(expect.any(Number));
+
+  readSearchResults.mockResolvedValue(JSON.parse(saveSearchResults.mock.calls[0][1]));
+  await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
+
+  expect(recordSearchCall).toHaveBeenLastCalledWith(expect.objectContaining({
+    cached: true, inputTokens: null, outputTokens: null, resultCount: 2, outcome: 'ok',
+  }));
+});
+
+it('records an empty answer and a failed request apart from a good one', async () => {
+  create.mockResolvedValueOnce({ content: [{ type: 'text', text: '[]' }], stop_reason: 'end_turn', usage: { input_tokens: 850, output_tokens: 5 } });
+  await request(app).get('/api/search/search-all').query({ q: 'no such comic' });
+  expect(recordSearchCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'empty', resultCount: 0 }));
+
+  create.mockRejectedValueOnce(new Error('overloaded'));
+  const res = await request(app).get('/api/search/search-all').query({ q: 'Knightfall saga' });
+  expect(res.status).toBe(500);
+  expect(recordSearchCall).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'error', inputTokens: null }));
 });
 it('All Comics marks the comics already in the collection', async () => {
   create.mockResolvedValue(thinkingFirst);
