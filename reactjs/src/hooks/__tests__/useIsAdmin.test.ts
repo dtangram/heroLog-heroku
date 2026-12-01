@@ -1,8 +1,8 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import API from '../API';
-import { useIsAdmin } from './useIsAdmin';
+import API from '../../API';
+import { useIsAdmin } from '../useIsAdmin';
 
-jest.mock('../API');
+jest.mock('../../API');
 
 describe('useIsAdmin', () => {
   beforeEach(() => {
