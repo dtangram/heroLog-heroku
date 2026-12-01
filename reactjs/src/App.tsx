@@ -38,6 +38,7 @@ import DialogHost from './components/dialog';
 import DocumentTitle from './components/documentTitle';
 import Search from './components/search';
 import NotFound from './components/notFound';
+import SearchQuality from './components/searchQuality';
 
 /** Moves focus to the page content without changing the address */
 const skipToContent = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -120,6 +121,7 @@ const App = () => {
             <Route path="/sentMessages/:userId" element={<PrivateRouteHandler><SentMessages /></PrivateRouteHandler>} />
             <Route path="/forms/createpublisherProfile/new/:userId" element={<PrivateRouteHandler><CreatePublisher /></PrivateRouteHandler>} />
             <Route path="/sale/:userId" element={<PrivateRouteHandler><Sale /></PrivateRouteHandler>} />
+            <Route path="/admin/search-quality" element={<PrivateRouteHandler><SearchQuality /></PrivateRouteHandler>} />
             <Route 
               path="/forms/saleform/new/:userId" 
               element={<PrivateRouteHandler><SaleForm /></PrivateRouteHandler>} 

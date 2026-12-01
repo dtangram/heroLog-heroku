@@ -9,6 +9,8 @@ import {
 } from '../../app/services/searchEval';
 import type { CaseResult, EvalSummary, RunOutcome } from '../../app/services/searchEval';
 import { tokenCost, tokenPrices } from '../../app/services/searchMetrics';
+import { saveEvalRun } from '../../app/services/searchEvalStore';
+import db from '../../app/models';
 import { z } from 'zod';
 
 // Built to dist/evals/search; cases and results stay in the source folder
@@ -104,13 +106,24 @@ const main = async (): Promise<void> => {
     console.log(changes.length ? changes.map(change => `  ${change}`).join('\n') : '  no change');
   }
   fs.mkdirSync(RESULTS_DIR, { recursive: true });
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const ranAt = new Date();
+  const stamp = ranAt.toISOString().slice(0, 19).replace(/[:T]/g, '-');
   const file = `${stamp}-v${SEARCH_PROMPT_VERSION}-${SEARCH_MODEL}.json`;
   fs.writeFileSync(path.join(RESULTS_DIR, file), JSON.stringify({ summary, results }, null, 2) + '\n');
   console.log(`\nSaved results/${file}`);
+
+  // Also for the Search Quality page; the file is kept either way
+  try {
+    await saveEvalRun({ fileName: file, ranAt, summary, results });
+    console.log('Saved to the database for the Search Quality page');
+  } catch (error) {
+    console.warn(`Not saved to the database (${error instanceof Error ? error.message : error}). Run npm run eval:search:import later.`);
+  }
 };
 
-main().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => db.sequelize.close());

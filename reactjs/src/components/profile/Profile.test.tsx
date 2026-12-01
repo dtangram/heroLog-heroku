@@ -7,8 +7,10 @@ import type { ConnectorProps, ProfileStats } from './container';
 import { showAlert, showConfirm } from '../dialog';
 import type { User } from '../../store/entities';
 import { aPublisher, aUser, emptyState, loaded } from '../../test-fixtures';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 
 jest.mock('../dialog', () => ({ showAlert: jest.fn(async () => undefined), showConfirm: jest.fn() }));
+jest.mock('../../hooks/useIsAdmin', () => ({ useIsAdmin: jest.fn(() => false) }));
 
 const USER_ID = '11111111-2222-4333-8444-555555555555';
 
@@ -55,6 +57,7 @@ const showProfile = (overrides: Partial<User> = {}, stats: ProfileStats = STATS)
 beforeEach(() => {
   window.scrollTo = jest.fn();
   jest.clearAllMocks();
+  (useIsAdmin as jest.Mock).mockReturnValue(false);
   localStorage.setItem('id', USER_ID);
 });
 
@@ -117,6 +120,30 @@ describe('Profile', () => {
 
     expect(screen.queryByRole('navigation', { name: 'Your Hero-Log' })).not.toBeInTheDocument();
     expect(fetchers.fetchSales).not.toHaveBeenCalled();
+  });
+
+  it('links an admin to Search Quality on their own profile', () => {
+    (useIsAdmin as jest.Mock).mockReturnValue(true);
+    showProfile();
+
+    const admin = screen.getByRole('navigation', { name: 'Admin' });
+    expect(admin).toHaveTextContent(/only you can see this/i);
+    expect(screen.getByRole('link', { name: 'Search quality' })).toHaveAttribute('href', '/admin/search-quality');
+    expect(useIsAdmin).toHaveBeenCalledWith(true);
+  });
+
+  it("doesn't show the admin link to anyone else", () => {
+    (useIsAdmin as jest.Mock).mockReturnValue(false);
+    showProfile();
+
+    expect(screen.queryByRole('navigation', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('only asks whether you are an admin on your own profile', () => {
+    localStorage.setItem('id', 'someone-else');
+    showProfile();
+
+    expect(useIsAdmin).toHaveBeenCalledWith(false);
   });
 });
 

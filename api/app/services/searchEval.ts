@@ -22,11 +22,12 @@ const evalCaseSchema = z.object({
 export const evalCasesSchema = z.array(evalCaseSchema).min(1);
 export type EvalCase = z.infer<typeof evalCaseSchema>;
 
-export interface WrongGroup {
-  title: string;
-  expected: ResultGroup;
-  got: ResultGroup;
-}
+const wrongGroupSchema = z.object({
+  title: z.string(),
+  expected: z.enum(RESULT_GROUPS),
+  got: z.enum(RESULT_GROUPS),
+});
+export type WrongGroup = z.infer<typeof wrongGroupSchema>;
 
 /** One answer to one test search */
 export interface RunScore {
@@ -111,28 +112,32 @@ const average = (values: Array<number | null>): number | null => {
   return known.length === 0 ? null : known.reduce((sum, value) => sum + value, 0) / known.length;
 };
 
-/** A test search across all its runs */
-export interface CaseResult {
-  id: string;
-  query: string;
-  runs: number;
+const nullableShare = z.number().min(0).max(1).nullable();
+const tally = z.number().int().min(0);
+
+/** A test search across all its runs (saved in results files and in "SearchEvalRuns") */
+export const caseResultSchema = z.object({
+  id: z.string(),
+  query: z.string(),
+  runs: tally,
   /** Replies with no usable list */
-  formatFailures: number;
+  formatFailures: tally,
   /** Requests that failed outright */
-  errors: number;
-  recall: number | null;
-  groupAccuracy: number | null;
-  forbiddenFound: number;
-  nonStorylineGrouped: number;
-  duplicates: number;
-  listOverlap: number | null;
-  groupAgreement: number | null;
-  inputTokens: number;
-  outputTokens: number;
+  errors: tally,
+  recall: nullableShare,
+  groupAccuracy: nullableShare,
+  forbiddenFound: tally,
+  nonStorylineGrouped: tally,
+  duplicates: tally,
+  listOverlap: nullableShare,
+  groupAgreement: nullableShare,
+  inputTokens: tally,
+  outputTokens: tally,
   /** Issues some run missed, and groups some run got wrong, to show what to look at */
-  missing: string[];
-  wrongGroups: WrongGroup[];
-}
+  missing: z.array(z.string()),
+  wrongGroups: z.array(wrongGroupSchema),
+});
+export type CaseResult = z.infer<typeof caseResultSchema>;
 
 export interface RunOutcome {
   comics: SuggestedComic[] | null;
