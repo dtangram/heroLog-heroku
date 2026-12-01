@@ -15,6 +15,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:verbose": "jest --verbose",
+    "eval:search": "tsc --project tsconfig.json && node dist/evals/search/runSearchEval.js",
+    "report:search": "tsc --project tsconfig.json && node dist/evals/search/reportSearchCalls.js",
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "db:seed": "sequelize-cli db:seed:all",

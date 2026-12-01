@@ -1,0 +1,67 @@
+[
+  {
+    "id": "knightfall",
+    "query": "Knightfall",
+    "storyline": true,
+    "mustInclude": [
+      { "title": "Batman #491", "group": "Main story" },
+      { "title": "Detective Comics #659", "group": "Main story" },
+      { "title": "Batman #497", "group": "Main story" }
+    ],
+    "mustExclude": [],
+    "notes": "Knightfall Part One alternates Batman #491-497 and Detective Comics #659-663; #497 is where Bane breaks Batman's back."
+  },
+  {
+    "id": "knightfall-misspelled",
+    "query": "nightfall batman",
+    "storyline": true,
+    "mustInclude": [
+      { "title": "Batman #497", "group": "Main story" }
+    ],
+    "mustExclude": [],
+    "notes": "A misspelling should still find the storyline."
+  },
+  {
+    "id": "death-of-superman",
+    "query": "The Death of Superman",
+    "storyline": true,
+    "mustInclude": [
+      { "title": "Superman #75", "group": "Main story" },
+      { "title": "Action Comics #684", "group": "Main story" },
+      { "title": "Justice League America #69", "group": "Main story" }
+    ],
+    "mustExclude": [],
+    "notes": "The Doomsday chapters run through four Superman series and Justice League America, so all of them are Main story."
+  },
+  {
+    "id": "infinity-gauntlet",
+    "query": "Infinity Gauntlet",
+    "storyline": true,
+    "mustInclude": [
+      { "title": "Infinity Gauntlet #1", "group": "Main story" },
+      { "title": "Infinity Gauntlet #6", "group": "Main story" },
+      { "title": "Thanos Quest #1", "group": "Related" }
+    ],
+    "mustExclude": ["Infinity Gauntlet #7"],
+    "notes": "The series ran six issues, so #7 would be made up. Thanos Quest is the prelude, which the prompt counts as Related."
+  },
+  {
+    "id": "civil-war",
+    "query": "Marvel Civil War",
+    "storyline": true,
+    "mustInclude": [
+      { "title": "Civil War #1", "group": "Main story" },
+      { "title": "Civil War #7", "group": "Main story" }
+    ],
+    "mustExclude": ["Civil War #8"],
+    "notes": "The 2006 event ran seven issues, so #8 would be made up."
+  },
+  {
+    "id": "not-a-storyline",
+    "query": "Spider-Man",
+    "storyline": false,
+    "mustInclude": [],
+    "mustExclude": [],
+    "notes": "A character, not a storyline: every comic should be Related."
+  }
+]
