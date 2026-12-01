@@ -9,6 +9,7 @@ import type { ApiResult } from '../types/api';
 import type { JsonValue } from '../types/json';
 import { readSearchResults, saveSearchResults, searchCacheKey } from '../services/searchCache';
 import { recordSearchCall } from '../services/searchMetrics';
+import { createComicListParser } from '../services/comicListStream';
 
 const router = express.Router();
 
@@ -297,6 +298,22 @@ export const normalizeGroup = (group: string | null | undefined): ResultGroup =>
   return found ?? 'Related';
 };
 
+/**
+ * Each comic once, in its first place, with a group Search knows. Claude
+ * sometimes lists an issue twice, and "Batman #0491" is the same comic as
+ * "batman #491".
+ */
+export const uniqueComics = (comics: SuggestedComic[]): SuggestedComic[] => {
+  const seen = new Set<string>();
+  return comics.flatMap(comic => {
+    const key = normalizeTitle(comic.title);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ ...comic, group: normalizeGroup(comic.group) }];
+  });
+};
+
+
 /** A comic's title written the way the search data writes it */
 const comicTitle = (row: { cbTitle: string; comicIssue: string | null }): string =>
   row.comicIssue == null || row.comicIssue === '' ? String(row.cbTitle) : `${row.cbTitle} #${row.comicIssue}`;
@@ -355,7 +372,7 @@ export const askClaudeForComics = async (q: string): Promise<ClaudeComicsReply> 
 
   let comics: SuggestedComic[];
   try {
-    comics = parseComicList(replyText(message.content)).map(comic => ({ ...comic, group: normalizeGroup(comic.group) }));
+    comics = uniqueComics(parseComicList(replyText(message.content)));
   } catch (error) {
     if (error instanceof ComicListError) throw new UnusableReplyError(error.message, usage);
     throw error;
@@ -383,7 +400,7 @@ const findComics = async (q: string): Promise<SuggestedComic[]> => {
   const key = searchCacheKey(q, SEARCH_PROMPT_VERSION, SEARCH_MODEL);
   const saved = await readSearchResults(key);
   if (saved) {
-    const comics = toSuggestedComics(saved).map(comic => ({ ...comic, group: normalizeGroup(comic.group) }));
+    const comics = uniqueComics(toSuggestedComics(saved));
     if (comics.length > 0) {
       void recordSearchCall({ ...call, cached: true, durationMs: elapsed(), inputTokens: null, outputTokens: null, resultCount: comics.length, outcome: 'ok' });
       return comics;
@@ -408,6 +425,113 @@ const findComics = async (q: string): Promise<SuggestedComic[]> => {
   // An empty answer isn't kept, so the next search asks again
   if (comics.length > 0) await saveSearchResults(key, JSON.stringify(comics));
   return comics;
+};
+
+/**
+ * Like findComics, but hands each comic to onComic as soon as Claude has
+ * written it, so Search can show the first results within seconds. A saved
+ * list is handed over at once. The whole list is saved and recorded as in
+ * findComics. If Claude runs out of room partway, the comics that arrived are
+ * kept and recorded as a partial answer.
+ */
+const streamComics = async (q: string, onComic: (comic: SuggestedComic) => void): Promise<SuggestedComic[]> => {
+  const started = Date.now();
+  const call = { query: q, model: SEARCH_MODEL, promptVersion: SEARCH_PROMPT_VERSION };
+  const elapsed = () => Date.now() - started;
+
+  const key = searchCacheKey(q, SEARCH_PROMPT_VERSION, SEARCH_MODEL);
+  const saved = await readSearchResults(key);
+  if (saved) {
+    const comics = uniqueComics(toSuggestedComics(saved));
+    if (comics.length > 0) {
+      comics.forEach(onComic);
+      void recordSearchCall({ ...call, cached: true, durationMs: elapsed(), inputTokens: null, outputTokens: null, resultCount: comics.length, outcome: 'ok' });
+      return comics;
+    }
+  }
+
+  const parser = createComicListParser();
+  const seen = new Set<string>();
+  const comics: SuggestedComic[] = [];
+  let usage: ReplyUsage = { inputTokens: null, outputTokens: null };
+  let stopReason: string | null = null;
+
+  try {
+    const stream = getAnthropic().messages.stream({
+      model: SEARCH_MODEL,
+      max_tokens: SEARCH_MAX_TOKENS,
+      messages: [{ role: 'user', content: comicPrompt(q) }]
+    });
+    for await (const event of stream) {
+      if (event.type !== 'content_block_delta' || event.delta.type !== 'text_delta') continue;
+      for (const comic of uniqueComics(toSuggestedComics(parser.feed(event.delta.text)))) {
+        const title = normalizeTitle(comic.title);
+        if (seen.has(title)) continue;
+        seen.add(title);
+        comics.push(comic);
+        onComic(comic);
+      }
+    }
+    const message = await stream.finalMessage();
+    usage = { inputTokens: message.usage?.input_tokens ?? null, outputTokens: message.usage?.output_tokens ?? null };
+    stopReason = message.stop_reason;
+  } catch (error) {
+    void recordSearchCall({ ...call, cached: false, durationMs: elapsed(), ...usage, resultCount: comics.length, outcome: 'error' });
+    throw error;
+  }
+
+  if (!parser.started) {
+    void recordSearchCall({ ...call, cached: false, durationMs: elapsed(), ...usage, resultCount: 0, outcome: 'invalid' });
+    throw new UnusableReplyError(`No comic list in Claude's reply (stop: ${stopReason})`, usage);
+  }
+
+  const complete = parser.finished;
+  if (!complete) {
+    console.warn(`⚠️ Claude's list for "${q}" was cut off after ${comics.length} comics (stop: ${stopReason})`);
+  }
+  void recordSearchCall({
+    ...call, cached: false, durationMs: elapsed(), ...usage, resultCount: comics.length,
+    outcome: comics.length === 0 ? 'empty' : complete ? 'ok' : 'partial',
+  });
+  if (comics.length > 0) await saveSearchResults(key, JSON.stringify(comics));
+  return comics;
+};
+
+/** One line of a streamed search: a JSON object per line (application/x-ndjson) */
+type StreamLine =
+  | { type: 'start' }
+  | { type: 'waiting' }
+  | { type: 'comic'; comic: SuggestedComic & { already_owned: boolean; source: 'claude' } }
+  | { type: 'done'; owned_counts?: Partial<Record<ResultGroup, number>> }
+  | { type: 'error'; error: string };
+
+/**
+ * Heroku ends a request that sends nothing in its first 30 seconds, or in any
+ * 55 seconds after that, so a line goes out at once and then every 10 seconds
+ * while Claude is still thinking.
+ */
+export const STREAM_KEEPALIVE_MS = 10_000;
+
+const openStream = (res: Response) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  // The visitor may leave mid-search; the search still finishes and is saved
+  const send = (line: StreamLine): void => {
+    if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(line)}\n`);
+  };
+  send({ type: 'start' });
+  const keepAlive = setInterval(() => send({ type: 'waiting' }), STREAM_KEEPALIVE_MS);
+
+  const end = (line: StreamLine): void => {
+    clearInterval(keepAlive);
+    send(line);
+    if (!res.writableEnded) res.end();
+  };
+  return { send, end };
 };
 
 const comicPrompt = (q: string): string => `
@@ -841,6 +965,57 @@ router.get('/search-all', async (req: AuthRequest, res: Response<SearchReply>) =
 });
 
 // Find comics user doesn't own
+/**
+ * All Comics, streamed: each comic as soon as Claude has written it, then
+ * "done". Same comics, groups and owned marks as /search-all.
+ */
+router.get('/search-all/stream', async (req: AuthRequest, res: Response) => {
+  const q = queryText(req.query.q);
+  const userId = req.user?.id;
+  const stream = openStream(res);
+
+  try {
+    const ownedComics = userId ? await getOwnedComics(userId) : [];
+    const owned = new Set(ownedComics.map(comic => normalizeTitle(comicTitle(comic))));
+    await streamComics(q, comic => stream.send({
+      type: 'comic',
+      comic: { ...comic, already_owned: owned.has(normalizeTitle(comic.title)), source: 'claude' },
+    }));
+    stream.end({ type: 'done' });
+  } catch (error) {
+    console.error('❌ Search all (streamed) error:', error);
+    stream.end({ type: 'error', error: 'The search could not be finished.' });
+  }
+});
+
+/**
+ * Find Missing, streamed: only the comics the collector doesn't own, as they
+ * arrive, then "done" with how many of each group they already own.
+ */
+router.get('/search-missing/:userId/stream', ownsParam('userId'), async (req: AuthRequest, res: Response) => {
+  const { userId } = req.params;
+  const q = queryText(req.query.q);
+  const stream = openStream(res);
+
+  try {
+    const ownedComics = await getOwnedComics(userId);
+    const owned = new Set(ownedComics.map(comic => normalizeTitle(comicTitle(comic))));
+    const ownedCounts: Partial<Record<ResultGroup, number>> = {};
+    await streamComics(q, comic => {
+      if (owned.has(normalizeTitle(comic.title))) {
+        const group = normalizeGroup(comic.group);
+        ownedCounts[group] = (ownedCounts[group] ?? 0) + 1;
+        return;
+      }
+      stream.send({ type: 'comic', comic: { ...comic, already_owned: false, source: 'claude' } });
+    });
+    stream.end({ type: 'done', owned_counts: ownedCounts });
+  } catch (error) {
+    console.error('❌ Search missing (streamed) error:', error);
+    stream.end({ type: 'error', error: 'The search could not be finished.' });
+  }
+});
+
 router.get('/search-missing/:userId', ownsParam('userId'), async (req: AuthRequest, res: Response<SearchReply>) => {
   const { userId } = req.params;
   const q = queryText(req.query.q);

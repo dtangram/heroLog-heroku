@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom';
+import { TextDecoder, TextEncoder } from 'util';
+
+// Browsers have these; jsdom doesn't. Search reads streamed results with them.
+Object.assign(globalThis, { TextDecoder, TextEncoder });
 
 // Mock uuid globally
 jest.mock('uuid', () => ({

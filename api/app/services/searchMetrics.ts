@@ -9,7 +9,8 @@ export const SEARCH_CALL_DAYS = 90;
 /** The longest search text kept */
 const QUERY_MAX_LENGTH = 200;
 
-export type SearchOutcome = 'ok' | 'empty' | 'invalid' | 'error';
+/** partial: Claude ran out of room partway, so only the comics before that were kept */
+export type SearchOutcome = 'ok' | 'partial' | 'empty' | 'invalid' | 'error';
 
 export interface SearchCall {
   query: string;
@@ -60,6 +61,7 @@ const summaryRowSchema = z.object({
   avgOutputTokens: maybeNum,
   inputTokens: num,
   outputTokens: num,
+  partialReplies: num,
   emptyReplies: num,
   invalidReplies: num,
   errors: num,
@@ -83,6 +85,7 @@ export const summarizeSearchCalls = async (days: number): Promise<SearchSummaryR
             AVG("outputTokens") FILTER (WHERE NOT cached) AS "avgOutputTokens",
             COALESCE(SUM("inputTokens"), 0) AS "inputTokens",
             COALESCE(SUM("outputTokens"), 0) AS "outputTokens",
+            COUNT(*) FILTER (WHERE outcome = 'partial') AS "partialReplies",
             COUNT(*) FILTER (WHERE outcome = 'empty') AS "emptyReplies",
             COUNT(*) FILTER (WHERE outcome = 'invalid') AS "invalidReplies",
             COUNT(*) FILTER (WHERE outcome = 'error') AS errors
