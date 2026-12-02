@@ -1,68 +1,171 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# Hero-Log
 
-## Available Scripts
+**Catalog your comic collection, stop buying duplicates, and find what you're missing, with AI that understands comics.**
 
-In the project directory, you can run:
+[**Live app →**](https://herologapp-b9f8cc091dd2.herokuapp.com) · [Portfolio](https://explosivedesigns.net/douglasangram) · [UX case study (Behance)](https://www.behance.net/gallery/125258243/Hero-Log) · [Search eval](api/evals/search/README.md)
 
-### `npm start`
+You can try it without an account: build a collection as a guest, and it moves to your account if you sign up later.
 
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+<table>
+  <tr>
+    <td><a href="https://www.youtube.com/watch?v=9yco8SxGfII"><img src="https://img.youtube.com/vi/9yco8SxGfII/hqdefault.jpg" alt="Watch the Hero-Log demo, part 1" width="400"></a></td>
+    <td><a href="https://www.youtube.com/watch?v=lETu4CB1gTk"><img src="https://img.youtube.com/vi/lETu4CB1gTk/hqdefault.jpg" alt="Watch the Hero-Log demo, part 2" width="400"></a></td>
+  </tr>
+  <tr>
+    <td align="center">▶ Demo, part 1</td>
+    <td align="center">▶ Demo, part 2</td>
+  </tr>
+</table>
 
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
+[![Tests](https://github.com/dtangram/heroLog-heroku/actions/workflows/test.yml/badge.svg)](https://github.com/dtangram/heroLog-heroku/actions/workflows/test.yml)
 
-### `npm test`
+---
 
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## The problem
 
-### `npm run build`
+Collectors who own hundreds of comics can't remember every issue they have. At a convention, that means buying a second copy of something already on the shelf. Notebooks and spreadsheets are slow to keep up to date and hard to check on a phone. Existing catalog apps tend to offer more than a collector needs, so many go back to paper.
 
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Hero-Log is built for long-time collectors (see the [project proposal](docs/ProjectProposal.md) for user profiles and competitor research). It makes three jobs fast:
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+1. **Add a comic in seconds.** Photograph the cover and AI fills in the title, issue, year and creators.
+2. **Check before you buy.** Search your own collection by meaning, not just exact titles ("dark 90s Batman").
+3. **Know what's next.** See the gaps in your runs and the issues a storyline still needs.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Features
 
-### `npm run eject`
+| | |
+|---|---|
+| **Cover scan** | Upload a cover photo; Claude reads it and fills in the form. Cover art comes from ComicVine when available. |
+| **Semantic search ("My Collection")** | Each comic gets an AI-written description, turned into an embedding and stored in Postgres with pgvector. Searches match on meaning, ranked by similarity. |
+| **All Comics / Find Missing** | Ask for a storyline ("Knightfall saga") and get its issues grouped as Main story, Tie-in and Related, with the ones you don't own marked. Results stream in as they arrive. |
+| **Collection Insights** | Totals, top series, gaps in your runs and recommendations, also streamed. |
+| **Buy, sell and trade** | Wish list, sale listings and messaging between collectors, by subscription tier. |
+| **Guest mode** | Full collection features without signing up; claimed on sign-up so nothing is lost. |
+| **Search Quality page (admin)** | Eval results and live search metrics: latency, cache hit rate, tokens and cost per model and prompt version. |
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+## Architecture
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```mermaid
+flowchart LR
+  U[React + TypeScript SPA<br/>Redux Toolkit] -->|REST + SSE streams| A[Express API<br/>TypeScript]
+  A --> P[(Postgres<br/>Sequelize)]
+  A --> V[(Postgres + pgvector<br/>comic embeddings)]
+  A --> C[Claude<br/>cover scan · descriptions · search · insights]
+  A --> O[OpenAI<br/>text-embedding-3-small]
+  A --> CV[ComicVine<br/>cover art]
+  A --> S3[AWS S3<br/>uploads]
+  A --> M[SendGrid<br/>email]
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+One Heroku app serves both: the React build is copied into the API's `dist` and served by Express.
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+### How semantic search works
 
-## Learn More
+1. When a comic is added, Claude writes a 2–3 sentence description of its tone, era and themes.
+2. OpenAI turns the description into a 1,536-dimension embedding, stored in pgvector.
+3. A search is embedded the same way and ranked by cosine distance (`embedding <=> query`). Results are labeled Best, Strong or Good match by similarity.
+4. Enrichment runs as a background job with progress and cancel endpoints, and keeps embeddings in step when a comic is edited or deleted.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### How storyline search works
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Claude returns a structured list of issues in three groups. The answer is validated with Zod, cached by query, model and prompt version, and streamed to the browser with server-sent events. Every call records model, prompt version, latency, tokens, result count and outcome, which feed the Search Quality page.
 
-### Code Splitting
+## Measuring AI quality
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
+Prompt and model changes are scored against test searches with known answers ([details](api/evals/search/README.md)). Each run is saved in `api/evals/search/results/` and compared with the previous one.
 
-### Analyzing the Bundle Size
+**Latest run: `claude-haiku-5-5`, prompt v2, 6 cases × 3 runs**
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
+| Measure | Result |
+|---|---|
+| Recall (expected issues returned) | 84% |
+| Grouping accuracy | 90% |
+| Same group across runs | 84% |
+| Made-up or wrong-storyline issues | 0 |
+| Unusable replies | 1 of 18 |
+| Failed requests | 0 |
 
-### Making a Progressive Web App
+**Live traffic, last 30 days** (from the Search Quality page)
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
+| Searches | Served from cache | Median time | p95 time | Tokens per answer | Errors | Cost |
+|---|---|---|---|---|---|---|
+| 13 | 54% | 26.3 s | 32.2 s | 6,243 | 0 | $0.02 |
 
-### Advanced Configuration
+Uncached storyline searches are slow (about 26 s), which is why results stream in and repeat searches come from the cache. Next steps are in the roadmap below.
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
+## Engineering practices
 
-### Deployment
+- **TypeScript** across the frontend and API, with **Zod** checking AI replies and request bodies.
+- **72 test files** (Jest, React Testing Library, ts-jest), including route, middleware, service, eval-scoring and accessibility tests. **GitHub Actions** runs the API tests against a real Postgres service and the frontend tests on every push and pull request.
+- **Security:** JWT auth with Google sign-in, ownership middleware on every per-user route, admin-only routes, Helmet and rate limiting.
+- **Cost control:** search caching keyed on prompt version and model, per-call token tracking, and a smaller model (Haiku) for the high-volume features.
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
+## Run it locally
 
-### `npm run build` fails to minify
+Requirements: Node 18+, Postgres 14+ with the `pgvector` extension.
 
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+```bash
+git clone https://github.com/dtangram/heroLog-heroku.git
+cd heroLog-heroku
+npm run install:all
+cp api/.env.example api/.env       # then fill in the keys below
+npm run migrate && npm run seed
+npm run dev                     # API on :5000, React on :3000
+```
+
+| Variable | Used for |
+|---|---|
+| `DATABASE_URL` | Main Postgres database |
+| `STACKHERO_POSTGRESQL_HOST`, `_PORT`, `_ADMIN_PASSWORD` | pgvector database |
+| `JWT_SECRET`, `JWT_EXPIRES_IN`, `GOOGLE_CLIENT_ID` | Sign-in |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | AI features |
+| `COMIC_VINE_API_KEY` | Cover art |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Uploads |
+| `SENDGRID_API_KEY`, `FROM_EMAIL` | Password-reset email |
+| `ADMIN_USER_IDS` | Who can see Search Quality |
+| `CORS_ORIGINS`, `FRONTEND_URL` | Allowed origins and links in email |
+
+```bash
+npm test --prefix api            # API tests
+npm run test:ci --prefix reactjs # frontend tests
+npm run eval:search --prefix api # search eval (uses API tokens)
+```
+
+## Repository layout
+
+```
+api/            Express + TypeScript API
+  app/routes/       endpoints (search, aiScanner, collectionInsights, …)
+  app/services/     search cache, metrics, evals, insights, covers
+  app/middleware/   auth, ownership, admin
+  evals/search/     eval cases, runner and saved results
+  db/               Sequelize migrations and seeders
+reactjs/        React + TypeScript frontend
+docs/           proposal, style tile, user profiles
+```
+
+## Decisions and tradeoffs
+
+- **pgvector instead of a separate vector database.** Collections are small, and keeping embeddings in Postgres avoids another service to run and pay for.
+- **AI-written descriptions before embedding.** A title and issue number say little about tone or era. A short description gives the embedding something to match "dark 90s Batman" against.
+- **Generated lists for storylines, embeddings for your own collection.** Storyline questions need knowledge beyond the user's data; your-collection questions should only return what you own.
+- **Eval before shipping prompt changes.** Prompt version is part of the cache key and the metrics, so a change can be compared on quality, speed and cost.
+
+## Roadmap
+
+- Grow the eval set to 30+ cases, including typos, made-up issues and non-storyline searches, and add recall@k / MRR for My Collection search.
+- Check AI-listed issues and creator credits against ComicVine, and label AI-written text in the interface.
+- Hybrid keyword + vector search so exact queries like "Batman #497" rank first.
+- Bring storyline search time down (smaller structured answers, precomputed popular storylines).
+- Move enrichment to a smaller current model with the Batch API.
+- End-to-end tests (Playwright) for the core flows in CI.
+
+## Design
+
+The UX case study, covering research, personas, wireframes and the visual design, is on [Behance](https://www.behance.net/gallery/125258243/Hero-Log). More of my design work: [behance.net/exdesigner](https://www.behance.net/exdesigner).
+
+## Author
+
+**Douglas Angram** · Full-stack developer and UX designer
+
+[LinkedIn](https://www.linkedin.com/in/dtdesignerdev/) · [Portfolio](https://explosivedesigns.net/douglasangram/)
