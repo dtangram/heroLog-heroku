@@ -1,6 +1,6 @@
 {
   "development": {
-    "username": "douglast.angram",
+    "username": "DATABASE_URL",
     "password": null,
     "database": "herolog_development",
     "host": "127.0.0.1",
