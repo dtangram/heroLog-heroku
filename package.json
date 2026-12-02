@@ -1,7 +1,7 @@
 {
   "name": "herolog",
   "version": "1.0.0",
-  "description": "[DESCRIPTION OF YOUR PROJECT]",
+  "description": "Hero-Log is an AI-powered comic book collection manager featuring Claude AI image scanning, collection insights, OpenAI vector embeddings and Search the Multiverse, which is a natural language search engine that lets collectors find comics across their collection and beyond.",
   "engines": {
     "node": ">=18.0.0"
   },

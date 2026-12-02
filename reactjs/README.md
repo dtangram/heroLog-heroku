@@ -4,7 +4,7 @@
 
 [**Live app →**](https://herologapp-b9f8cc091dd2.herokuapp.com) · [Portfolio](https://explosivedesigns.net/douglasangram) · [UX case study (Behance)](https://www.behance.net/gallery/125258243/Hero-Log) · [Search eval](api/evals/search/README.md)
 
-You can try it without an account: build a collection as a guest, and it moves to your account if you sign up later.
+Try it without an account: your guest collection is saved in this browser. Sign up to use it on any device, and your guest collection moves to your account.
 
 <table>
   <tr>
@@ -40,7 +40,7 @@ Hero-Log is built for long-time collectors (see the [project proposal](docs/Proj
 | **All Comics / Find Missing** | Ask for a storyline ("Knightfall saga") and get its issues grouped as Main story, Tie-in and Related, with the ones you don't own marked. Results stream in as they arrive. |
 | **Collection Insights** | Totals, top series, gaps in your runs and recommendations, also streamed. |
 | **Buy, sell and trade** | Wish list, sale listings and messaging between collectors, by subscription tier. |
-| **Guest mode** | Full collection features without signing up; claimed on sign-up so nothing is lost. |
+| **Guest mode** | Build and search a collection without signing up. It's saved in that browser only; signing up moves it to your account so it works on any device. |
 | **Search Quality page (admin)** | Eval results and live search metrics: latency, cache hit rate, tokens and cost per model and prompt version. |
 
 ## Architecture
@@ -90,6 +90,8 @@ Prompt and model changes are scored against test searches with known answers ([d
 | Searches | Served from cache | Median time | p95 time | Tokens per answer | Errors | Cost |
 |---|---|---|---|---|---|---|
 | 13 | 54% | 26.3 s | 32.2 s | 6,243 | 0 | $0.02 |
+
+![Search Quality page: eval results and live search metrics](docs/search-quality.png)
 
 Uncached storyline searches are slow (about 26 s), which is why results stream in and repeat searches come from the cache. Next steps are in the roadmap below.
 
