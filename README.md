@@ -2,7 +2,7 @@
 
 **Catalog your comic collection, stop buying duplicates, and find what you're missing, with AI that understands comics.**
 
-[**Live app →**](https://herologapp-b9f8cc091dd2.herokuapp.com) · [Portfolio](https://explosivedesigns.net/douglasangram) · [UX case study (Behance)](https://www.behance.net/gallery/125258243/Hero-Log) · [Search eval](api/evals/search/README.md)
+[**Live app →**](https://herologapp-b9f8cc091dd2.herokuapp.com) · [Portfolio](https://explosivedesigns.net/douglasangram) · [Design system (Figma)](https://www.figma.com/design/U6a6OWPsukX6kIF2gi1eJk/Hero-Log?node-id=0-1&t=FxBg1vyQqedOwKmJ-1) · [UX case study (Behance)](https://www.behance.net/gallery/125258243/Hero-Log) · [Search eval](api/evals/search/README.md)
 
 Try it without an account: your guest collection is saved in this browser. Sign up to use it on any device, and your guest collection moves to your account.
 
@@ -164,7 +164,14 @@ docs/           proposal, style tile, user profiles
 
 ## Design
 
-The UX case study, covering research, personas, wireframes and the visual design, is on [Behance](https://www.behance.net/gallery/125258243/Hero-Log). More of my design work: [behance.net/exdesigner](https://www.behance.net/exdesigner).
+The [design system is in Figma](https://www.figma.com/design/U6a6OWPsukX6kIF2gi1eJk/Hero-Log?node-id=0-1&t=FxBg1vyQqedOwKmJ-1):
+
+- **Foundations:** color, type, spacing, radius and shadow tokens as Figma variables, with each variable's CSS name (`var(--surface-card)`) attached.
+- **Contrast audit:** every text and background pair checked against WCAG 2.2, including the white-on-green failure found and fixed in the app.
+- **Components:** Button, Badge, Result Card, Stat Tile and 5 more, with variants and auto layout.
+- **Mobile screens:** the live app at phone size, including the duplicate check.
+
+The original UX case study (research, personas, wireframes and the 2021 style tile) is on [Behance](https://www.behance.net/gallery/125258243/Hero-Log). More of my design work: [behance.net/exdesigner](https://www.behance.net/exdesigner).
 
 ## Author
 
