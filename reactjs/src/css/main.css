@@ -356,6 +356,44 @@ header nav[class*='styles_nav__'] > .container-fluid > figure.headerProfilePic{
   width: 40px;
 }
 
+/* Phones: logo, menu button and profile picture evenly spaced. The nav fills
+   the space after the logo and the menu button is centered in it, so both
+   gaps match. Signed out (no picture), the menu button sits on the right. The logo is sized to what shows, not its image's natural width. */
+@media (max-width: 500px){
+  header .logoWrap a .logo figure{
+    width: 32px;
+  }
+
+  header .logoWrap a .logo .logoText{
+    white-space: nowrap;
+  }
+
+  header nav[class*='styles_nav__']{
+    flex: 1;
+  }
+
+  header nav[class*='styles_nav__'] > .container-fluid{
+    align-items: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  header nav[class*='styles_nav__'] > .container-fluid > .container{
+    margin: 0 0 0 auto;
+    padding: 0;
+    width: auto;
+  }
+
+  /* Centered only when the profile picture follows it */
+  header nav[class*='styles_nav__'] > .container-fluid > .container:not(:last-child){
+    margin-right: auto;
+  }
+
+  header nav[class*='styles_nav__'] > .container-fluid > figure.headerProfilePic{
+    margin: 0;
+  }
+}
+
 @media (min-width: 992px){
   header nav[class*='styles_nav__'] > .container-fluid{
     align-items: center;
