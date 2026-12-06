@@ -23,7 +23,8 @@
     "install:all": "npm install && npm run install-api && npm run install-reactjs",
     "migrate": "npm run db:migrate --prefix api",
     "seed": "npm run db:seed --prefix api",
-    "heroku-postbuild": "npm run install:all && npm run build && npm run migrate && npm run seed"
+    "heroku-postbuild": "npm run install:all && npm run build && npm run migrate && npm run seed",
+    "test:e2e": "npm test --prefix e2e"
   },
   "repository": {
     "type": "git"
