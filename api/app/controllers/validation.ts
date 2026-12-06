@@ -156,15 +156,15 @@ const checks = {
     .trim(),   
   messageUsersId: check('messageUsersId')
     .exists().withMessage('Message user ID is required.')
-    .isInt({ min: 1 })
-    .withMessage('Message user ID must be a valid positive integer.')
-    .toInt(),
+    .isUUID()
+    .withMessage('Message user ID must be a valid UUID.')
+    .trim(),
     
   userSent: check('userSent')
     .exists().withMessage('User sent ID is required.')
-    .isInt({ min: 1 })
-    .withMessage('User sent ID must be a valid positive integer.')
-    .toInt(),
+    .isUUID()
+    .withMessage('User sent ID must be a valid UUID.')
+    .trim(),
     
   collectpubUsersId: check('collectpubUsersId')
     .exists().withMessage('Collection publisher user ID is required.')
@@ -316,7 +316,7 @@ export const validate = (method: string): Array<ValidationChain | typeof checkFo
 
     case 'editMessaging': {
       return [
-        checks.idInt,
+        checks.idUUID,
         checks.name,
         checks.email,
         checks.subject,
@@ -327,7 +327,7 @@ export const validate = (method: string): Array<ValidationChain | typeof checkFo
 
     case 'deleteMessaging': {
       return [
-        checks.idInt,
+        checks.idUUID,
         checkForErrors
       ];
     }

@@ -6,7 +6,8 @@ export interface MessagingAttributes {
   name: string | null;
   email: string | null;
   subject: string | null;
-  userSent: number | null;
+  /** The user who sent it */
+  userSent: string | null;
   message: string | null;
   messageUsersId: string | null;
   createdAt: Date;
@@ -53,7 +54,8 @@ const createMessagingsModel = (sequelize: Sequelize, dataTypes: typeof DataTypes
       type: dataTypes.STRING,
     },
     userSent: {
-      type: dataTypes.INTEGER,
+      type: dataTypes.UUID,
+      allowNull: true,
     },
     message: {
       type: dataTypes.STRING,

@@ -39,13 +39,8 @@ const ReplyMessage = ({ messagesById, fetchMessaging, updateMessaging }: Contain
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    
-    if (userId) {
-      fetchMessaging(userId);
-    }
-    
     inputRef.current?.focus();
-  }, [userId, fetchMessaging]);
+  }, []);
 
   useEffect(() => {
     if (id) {
