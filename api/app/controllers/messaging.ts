@@ -15,7 +15,8 @@ type MessageBody = {
   subject?: string;
   message?: string;
   messageUsersId?: string;
-  userSent?: number;
+  /** The sender's user id */
+  userSent?: string;
 };
 
 // Validation result interface
@@ -104,18 +105,6 @@ const validateUUID = (value: string, fieldName: string): ValidationResult => {
   return { isValid: true };
 };
 
-// Number validation
-const validateNumber = (value: number, fieldName: string): ValidationResult => {
-  if (typeof value !== 'number' || isNaN(value)) {
-    return {
-      isValid: false,
-      message: `${fieldName} must be a valid number`
-    };
-  }
-  
-  return { isValid: true };
-};
-
 // Generic function to find messagings with filters
 const findMessagings = async (
   whereClause: WhereOptions<MessagingAttributes>
@@ -169,7 +158,7 @@ export const getMessagings = async (
   }
 };
 
-// Get all sent messagings for a specific user (using userSent number)
+// Get all messages a user sent
 export const getSentMessagings = async (
   req: Request<{ userId: string }>,
   res: Response<MessagesResult>
@@ -185,19 +174,16 @@ export const getSentMessagings = async (
     });
   }
   
-  // For userSent, expecting a numeric ID, so validate as number
-  const numericUserId = parseInt(userId, 10);
-  if (isNaN(numericUserId) || numericUserId <= 0) {
+  const uuidValidation = validateUUID(userId, 'User ID');
+  if (!uuidValidation.isValid) {
     return res.status(400).json({ 
       success: false, 
-      error: 'User ID must be a valid positive number for sent messages' 
+      error: uuidValidation.message 
     });
   }
   
   try {
-    const messagings = await findMessagings({ 
-      userSent: numericUserId  // Keep as number for userSent field
-    });
+    const messagings = await findMessagings({ userSent: userId });
     
     const data = messagings.map(messaging => messaging.toJSON());
     
@@ -324,9 +310,9 @@ export const createMessaging = async (
     return res.status(400).json({ success: false, error: userIdValidation.message });
   }
   
-  // Validate userSent as number if provided
+  // Validate userSent as a user id if provided
   if (userSent !== undefined) {
-    const userSentValidation = validateNumber(userSent, 'User Sent');
+    const userSentValidation = validateUUID(userSent, 'User Sent');
     if (!userSentValidation.isValid) {
       return res.status(400).json({ success: false, error: userSentValidation.message });
     }
@@ -455,7 +441,7 @@ export const updateMessaging = async (
   
   // Validate userSent if provided
   if (updateData.userSent !== undefined && updateData.userSent !== null) {
-    const userSentValidation = validateNumber(updateData.userSent, 'User Sent');
+    const userSentValidation = validateUUID(updateData.userSent, 'User Sent');
     if (!userSentValidation.isValid) {
       return res.status(400).json({ 
         success: false,

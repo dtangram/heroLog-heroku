@@ -142,7 +142,8 @@ export interface Message {
   email: string | null;
   subject: string | null;
   message: string | null;
-  userSent: number | null;
+  /** The sender's user id */
+  userSent: string | null;
   messageUsersId: string | null;
   createdAt?: string;
 }
@@ -153,7 +154,7 @@ const messageSchema = z.object({
   email: nullableText,
   subject: nullableText,
   message: nullableText,
-  userSent: nullableNumber,
+  userSent: nullableText,
   messageUsersId: nullableText,
   createdAt: z.string().optional(),
 });
