@@ -29,5 +29,10 @@
         "rejectUnauthorized": false
       }
     }
+  },
+  "e2e": {
+    "use_env_variable": "E2E_DATABASE_URL",
+    "dialect": "postgres",
+    "logging": false
   }
 }

@@ -99,6 +99,7 @@ Uncached storyline searches are slow (about 26 s), which is why results stream i
 
 - **TypeScript** across the frontend and API, with **Zod** checking AI replies and request bodies.
 - **72 test files** (Jest, React Testing Library, ts-jest), including route, middleware, service, eval-scoring and accessibility tests. **GitHub Actions** runs the API tests against a real Postgres service and the frontend tests on every push and pull request.
+- **End-to-end tests (Playwright)** in desktop Chrome and iPhone Safari (WebKit) cover the flows a visitor actually uses: the duplicate warning, cover upload and scan (including the 1MB and file-type limits), streamed storyline search, and a guest who signs up keeping their collection. They run against the real API and a fresh Postgres database; the AI and S3 calls are mocked in the browser, so runs are fast, free and repeatable.
 - **Security:** JWT auth with Google sign-in, ownership middleware on every per-user route, admin-only routes, Helmet and rate limiting.
 - **Cost control:** search caching keyed on prompt version and model, per-call token tracking, and a smaller model (Haiku) for the high-volume features.
 
@@ -133,6 +134,15 @@ npm run test:ci --prefix reactjs # frontend tests
 npm run eval:search --prefix api # search eval (uses API tokens)
 ```
 
+End-to-end tests need an empty Postgres database of their own. Playwright runs the migrations and starts the API and React app for you:
+
+```bash
+createdb herolog_e2e
+(cd e2e && npm ci && npx playwright install chromium webkit)
+E2E_DATABASE_URL=postgres://postgres@localhost:5432/herolog_e2e npm run test:e2e
+npm run report --prefix e2e      # HTML report with traces and video of any failure
+```
+
 ## Repository layout
 
 ```
@@ -143,6 +153,7 @@ api/            Express + TypeScript API
   evals/search/     eval cases, runner and saved results
   db/               Sequelize migrations and seeders
 reactjs/        React + TypeScript frontend
+e2e/            Playwright end-to-end tests
 docs/           proposal, style tile, user profiles
 ```
 
@@ -160,7 +171,6 @@ docs/           proposal, style tile, user profiles
 - Hybrid keyword + vector search so exact queries like "Batman #497" rank first.
 - Bring storyline search time down (smaller structured answers, precomputed popular storylines).
 - Move enrichment to a smaller current model with the Batch API.
-- End-to-end tests (Playwright) for the core flows in CI.
 
 ## Design
 
