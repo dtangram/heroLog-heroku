@@ -24,7 +24,7 @@ import collectionInsights from './routes/collectionInsights';
 import { servePageLoads } from './middleware/pageLoads';
 import { API_PREFIX, LEGACY_ROOT_ROUTES } from './apiRoutes';
 
-// Load environment variables
+// Load environment variables 
 dotenv.config();
 
 const log = debug('api:server');
