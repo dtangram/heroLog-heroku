@@ -52,7 +52,9 @@ jobs:
         run: npm run test:ci
 
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright only installs browsers on systems it supports, so a
+    # silent ubuntu-latest move can break this job. Upgrade both together.
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
 
     services:
